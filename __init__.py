@@ -3,7 +3,10 @@ from typing_extensions import override
 
 from comfy_api.latest import ComfyExtension, io
 
+from .kandinsky_sr.image import loader as image_loader
 from .kandinsky_sr.image import nodes as image_nodes
+
+print(f"Kandinsky SR Image {image_loader.VERSION} loaded")
 
 
 class KandinskySRImageExtension(ComfyExtension):
