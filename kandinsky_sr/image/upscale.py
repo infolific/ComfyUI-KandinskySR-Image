@@ -172,33 +172,3 @@ def upscale(model, vae, images, factor, creativity=4, tile_batch=1, kernels="exa
     return torch.stack([upscale_image(model, vae, image, factor, timestep, tile_batch, progress, kernels, overlap)
                         for image in images])
 
-
-RESIZE_MODES = ("none", "multiple of input", "width", "height")
-
-
-def output_size(height, width, mode, multiple=1.0, pixels=1024):
-    """The final (height, width) for an input of height x width. multiple of input: the input's size times multiple
-    (0.5 halves it, 2.5 makes it 2.5x); width / height: that side in pixels, the other side keeps the aspect ratio."""
-    if mode == "none":
-        return None
-    if mode == "multiple of input":
-        if multiple <= 0:
-            raise ValueError(f"the multiple must be above 0, got {multiple}")
-        return max(1, round(height * multiple)), max(1, round(width * multiple))
-    if pixels < 1:
-        raise ValueError(f"the target size must be at least 1 pixel, got {pixels}")
-    if mode == "width":
-        return max(1, round(height * pixels / width)), int(pixels)
-    if mode == "height":
-        return int(pixels), max(1, round(width * pixels / height))
-    raise ValueError(f"unknown output size mode {mode!r}; choose one of {RESIZE_MODES}")
-
-
-def resize(images, size):
-    """images IMAGE [B, H, W, 3] -> [B, *size, 3]: bicubic in float32, antialiased (so shrinking does not alias), clamped
-    to [0, 1]. Float throughout: no 8-bit round trip."""
-    if size is None or tuple(images.shape[1:3]) == tuple(size):
-        return images
-    out = F.interpolate(images.detach().movedim(-1, 1).float(), size=tuple(size), mode="bicubic", align_corners=False,
-                        antialias=True)
-    return out.movedim(1, -1).clamp(0.0, 1.0)

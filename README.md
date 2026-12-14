@@ -143,11 +143,8 @@ a ComfyUI model on ComfyUI's own memory management, with no vendored runtime. Tw
 - **Kandinsky Image SR Upscale:** `vae` (optional; empty uses the model's own VAE), `scale` 1x (enhance), 2x or 4x, `creativity` 0-8 (how much detail the model
   invents; 4 is the release default), `kernels` fast or exact, `tile_batch_size` (advanced).
 
-  After the model runs, **output_size** can resize the result (antialiased bicubic at full precision):
-  `none` (default, no change); `multiple of input`, which gives the input's size times **multiple** (`0.5` halves
-  it, `2.5` gives 2.5x, so 4x then 2.5 is a 2.5x upscale); or `width` / `height`, which sets that side to **pixels**
-  and keeps the aspect ratio. **overlap** (advanced, default 0.25) sets how much neighbouring tiles share: more
-  hides seams better but runs more tiles.
+  **overlap** (advanced, default 0.25) sets how much neighbouring tiles share: more hides seams better but runs
+  more tiles.
 
   There is no seed: the model takes one deterministic step with no noise, so the same image and settings always
   give the same result. The tile size is fixed at 1024 px by the release (the model is baked for it), so VRAM use

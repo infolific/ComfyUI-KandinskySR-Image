@@ -46,7 +46,7 @@ class KandinskyImageSRUpscale(io.ComfyNode):
             display_name="Kandinsky Image SR Upscale",
             category="Kandinsky SR",
             description="Enhances each image at its own resolution (1x) or super-resolves it x2 or x4, in one step, tile "
-                        "by tile (1024 px output tiles), then optionally resizes the result. There is no seed: the model "
+                        "by tile (1024 px output tiles). There is no seed: the model "
                         "adds no noise, so the same input and settings always give the same output.",
             inputs=[
                 io.Custom("KANDINSKY_IMAGE_SR").Input("model"),
@@ -71,29 +71,17 @@ class KandinskyImageSRUpscale(io.ComfyNode):
                                tooltip="How much neighbouring tiles overlap (0.25 is the release default). More overlap "
                                        "blends seams more smoothly but processes more tiles (slower); less is faster. "
                                        "VRAM use does not change: the tile size is fixed at 1024 px by the model."),
-                io.Combo.Input("output_size", options=list(upscale.RESIZE_MODES), default="none",
-                               tooltip="Resize the result after enhancing/upscaling. none: keep it as it is. multiple of input: "
-                                       "the input's size times 'multiple' (e.g. 0.5, 1.5, 2.5). width / height: that side "
-                                       "becomes 'pixels', the other keeps the aspect ratio."),
-                io.Float.Input("multiple", default=1.0, min=0.05, max=16.0, step=0.05,
-                               tooltip="Used when output_size is 'multiple of input': final size = input size x this value. "
-                                       "Values below 1 shrink."),
-                io.Int.Input("pixels", default=2048, min=8, max=32768, step=8,
-                             tooltip="Used when output_size is 'width' or 'height': the target size of that side in pixels."),
             ],
             outputs=[io.Image.Output()],
         )
 
     @classmethod
-    def execute(cls, model, image, scale, creativity, tile_batch_size, kernels, overlap=0.25, output_size="none",
-                multiple=1.0, pixels=2048, vae=None) -> io.NodeOutput:
+    def execute(cls, model, image, scale, creativity, tile_batch_size, kernels, overlap=0.25, vae=None) -> io.NodeOutput:
         vae = vae if vae is not None else model.vae
         if vae is None:
             raise ValueError("No VAE: put the release's vae/ folder next to the model file, or connect a Load VAE node "
                              "with the FLUX.1 VAE (ae.safetensors).")
-        size = upscale.output_size(image.shape[1], image.shape[2], output_size, multiple, pixels)
-        result = upscale.upscale(model, vae, image, SCALES[scale], creativity, tile_batch_size, kernels, overlap)
-        return io.NodeOutput(upscale.resize(result, size))
+        return io.NodeOutput(upscale.upscale(model, vae, image, SCALES[scale], creativity, tile_batch_size, kernels, overlap))
 
 
 NODES = [LoadKandinskyImageSRModel, KandinskyImageSRUpscale]
