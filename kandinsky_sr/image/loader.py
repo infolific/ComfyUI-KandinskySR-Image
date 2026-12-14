@@ -27,7 +27,7 @@ from .model import KandinskyImageSR
 
 log = logging.getLogger("KandinskySR")
 
-VERSION = "1.2.0"  # keep in step with pyproject.toml; shown in the loader node and in its errors
+VERSION = "1.2.1"  # keep in step with pyproject.toml; shown in the loader node and in its errors
 
 ARCH_KEYS = ("in_visual_dim", "out_visual_dim", "time_dim", "patch_size", "model_dim", "ff_dim", "num_visual_blocks",
              "axes_dims", "visual_cond", "baked_latent_size")
@@ -80,22 +80,26 @@ def is_release_folder(path):
 def find_models(roots):
     """Release folders and single model files under the diffusion_models folders, as paths relative to their root.
     A folder is listed when it holds model_index.json and transformer/config.json; a .safetensors file when its path
-    names Kandinsky and it is not a shard inside a release folder."""
+    names Kandinsky and it is not part of a release (a transformer/ shard or a vae/ file). Each name is listed once:
+    ComfyUI can list the same folder under several roots (models/unet and models/diffusion_models, extra model paths),
+    and resolve() loads the first root that has the name."""
     found = []
-    for root in roots:
+    for root in dict.fromkeys(os.path.normcase(os.path.realpath(r)) for r in roots):
         if not os.path.isdir(root):
             continue
         for dirpath, dirnames, filenames in os.walk(root, followlinks=True):
             rel = os.path.relpath(dirpath, root)
-            if rel.count(os.sep) >= 3:
+            parts = [] if rel == "." else rel.split(os.sep)
+            if len(parts) >= 3:
                 dirnames[:] = []
+            dirnames[:] = [d for d in dirnames if d not in ("transformer", "vae")]  # release parts, never models
             if is_release_folder(dirpath):
-                found.append(rel.replace(os.sep, "/"))
-                dirnames[:] = [d for d in dirnames if d not in ("transformer", "vae")]
+                found.append("/".join(parts))
             for f in filenames:
-                path = os.path.join(rel, f) if rel != "." else f
-                if f.endswith(".safetensors") and "kandinsky" in path.lower() and os.sep + "transformer" + os.sep not in os.sep + path:
-                    found.append(path.replace(os.sep, "/"))
+                path = "/".join(parts + [f])
+                if f.endswith(".safetensors") and "kandinsky" in path.lower():
+                    found.append(path)
+    found = list(dict.fromkeys(found))
     folders = sorted(p for p in found if not p.endswith(".safetensors"))
     return folders + sorted(p for p in found if p.endswith(".safetensors"))
 

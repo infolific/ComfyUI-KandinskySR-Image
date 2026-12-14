@@ -1,7 +1,7 @@
 [project]
 name = "kandinsky-sr-image"
 description = "Kandinsky ImageSR 2.0 by kandinskylab, natively in ComfyUI: enhance images at their own resolution (1x) or upscale them x2 or x4 on ComfyUI's memory management, with exact and fast kernels and bf16 or int8 ConvRot files. An image-only fork of ComfyUI-KandinskySR."
-version = "1.2.0"
+version = "1.2.1"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
 classifiers = ["Operating System :: OS Independent", "Environment :: GPU :: NVIDIA CUDA"]

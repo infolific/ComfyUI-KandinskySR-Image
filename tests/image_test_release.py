@@ -139,3 +139,17 @@ def test_release_vae_loads(tmp_path):
     assert loaded is not None and loaded.latent_channels == 16
     pixels = torch.rand(1, 64, 64, 3)
     assert loaded.encode(pixels).shape[1:] == (16, 8, 8)
+
+
+def test_find_models_lists_each_name_once(tmp_path):
+    """The same models folder reached twice (extra model paths, models/unet), and a second root with its own copy of a
+    release folder, list each name once; files inside vae/ are never models."""
+    a, b = tmp_path / "a", tmp_path / "b"
+    write_release_folder(a / "Kandinsky-ImageSR-2.0", tiny_state())
+    write_release_folder(b / "Kandinsky-ImageSR-2.0", tiny_state())
+    int8 = a / "Kandinsky-ImageSR-2.0-INT8-ConvRot"
+    (int8 / "vae").mkdir(parents=True)
+    (int8 / "model.safetensors").write_bytes(b"")
+    (int8 / "vae" / "diffusion_pytorch_model.safetensors").write_bytes(b"")
+    roots = [str(a), str(a) + "/", str(b), str(tmp_path / "missing")]
+    assert loader.find_models(roots) == ["Kandinsky-ImageSR-2.0", "Kandinsky-ImageSR-2.0-INT8-ConvRot/model.safetensors"]
