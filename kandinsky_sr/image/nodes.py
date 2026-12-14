@@ -9,9 +9,16 @@ SCALES = {"1x (enhance)": 1, "2x": 2, "4x": 4}
 
 
 class LoadKandinskyImageSRModel(io.ComfyNode):
+    _last_report = None
+
     @classmethod
     def define_schema(cls):
-        models = loader.find_models(folder_paths.get_folder_paths("diffusion_models"))
+        roots = folder_paths.get_folder_paths("diffusion_models")
+        models = loader.find_models(roots)
+        report = loader.describe_models(roots)
+        if report != cls._last_report:  # once at startup, then whenever the list changes
+            cls._last_report = report
+            print(report)
         return io.Schema(
             node_id="KandinskyImageSRLoader",
             display_name=f"Load Kandinsky Image SR Model (v{loader.VERSION})",

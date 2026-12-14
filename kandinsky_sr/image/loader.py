@@ -27,7 +27,7 @@ from .model import KandinskyImageSR
 
 log = logging.getLogger("KandinskySR")
 
-VERSION = "1.3.0"  # keep in step with pyproject.toml; shown in the loader node and in its errors
+VERSION = "1.3.1"  # keep in step with pyproject.toml; shown in the loader node and in its errors
 
 ARCH_KEYS = ("in_visual_dim", "out_visual_dim", "time_dim", "patch_size", "model_dim", "ff_dim", "num_visual_blocks",
              "axes_dims", "visual_cond", "baked_latent_size")
@@ -99,9 +99,20 @@ def find_models(roots):
                 path = "/".join(parts + [f])
                 if f.endswith(".safetensors") and "kandinsky" in path.lower():
                     found.append(path)
-    found = list(dict.fromkeys(found))
+    # one entry per name; on Windows names that differ only in case are the same folder
+    found = list({os.path.normcase(p): p for p in reversed(found)}.values())[::-1]
     folders = sorted(p for p in found if not p.endswith(".safetensors"))
     return folders + sorted(p for p in found if p.endswith(".safetensors"))
+
+
+def describe_models(roots):
+    """The model list as ComfyUI's console shows it: the folders searched, then each entry with every full path it is
+    found at (the first one is the one that loads)."""
+    lines = ["Kandinsky SR Image %s: searching %s" % (VERSION, "; ".join(roots) or "(no diffusion_models folders)")]
+    for name in find_models(roots):
+        paths = [os.path.join(r, name) for r in roots if os.path.exists(os.path.join(r, name))]
+        lines.append("  %s -> %s" % (name, " | ".join(paths)))
+    return "\n".join(lines)
 
 
 def resolve(name, roots):
