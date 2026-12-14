@@ -1,6 +1,4 @@
-"""Kandinsky ImageSR 2.0 nodes: load the transformer; enhance images at 1x or upscale them x2 or x4 with a stock FLUX VAE."""
-import os
-
+"""Kandinsky ImageSR 2.0 nodes: load the release files; enhance images at 1x or upscale them x2 or x4."""
 import folder_paths
 from comfy_api.latest import io
 
@@ -13,21 +11,24 @@ SCALES = {"1x (enhance)": 1, "2x": 2, "4x": 4}
 class LoadKandinskyImageSRModel(io.ComfyNode):
     @classmethod
     def define_schema(cls):
-        files = [f for f in folder_paths.get_filename_list("diffusion_models") if os.path.basename(f).startswith("kandinsky_image_sr")]
+        models = loader.find_models(folder_paths.get_folder_paths("diffusion_models"))
         return io.Schema(
             node_id="KandinskyImageSRLoader",
             display_name="Load Kandinsky Image SR Model",
             category="Kandinsky SR",
-            description="Loads the Kandinsky ImageSR 2.0 transformer (one model for 1x enhance, x2 and x4).",
-            inputs=[io.Combo.Input("model", options=files, default=next((f for f in files if f.endswith("_bf16.safetensors")), files[0] if files else None),
-                                   tooltip="models/diffusion_models (no subfolder needed): kandinsky_image_sr_2.0_bf16 (tools/convert_image_sr.py) or "
-                                           "kandinsky_image_sr_2.0_int8_convrot (tools/convert_image_sr_int8.py: 4.8 GB, faster, close to bf16).")],
+            description="Loads Kandinsky ImageSR 2.0 from kandinskylab's release files, as downloaded (one model for 1x "
+                        "enhance, x2 and x4).",
+            inputs=[io.Combo.Input("model", options=models, default=models[0] if models else None,
+                                   tooltip="From models/diffusion_models: the BF16 release folder (Kandinsky-ImageSR-2.0, "
+                                           "with model_index.json, transformer/ and vae/), or the INT8 / W4A8 ConvRot "
+                                           "release .safetensors file (with the release's vae/ folder next to it). "
+                                           "Both bring their VAE.")],
             outputs=[io.Custom("KANDINSKY_IMAGE_SR").Output(display_name="model")],
         )
 
     @classmethod
     def execute(cls, model) -> io.NodeOutput:
-        return io.NodeOutput(loader.load(folder_paths.get_full_path_or_raise("diffusion_models", model)))
+        return io.NodeOutput(loader.load(loader.resolve(model, folder_paths.get_folder_paths("diffusion_models"))))
 
 
 class KandinskyImageSRUpscale(io.ComfyNode):
@@ -41,7 +42,9 @@ class KandinskyImageSRUpscale(io.ComfyNode):
                         "by tile (1024 px output tiles, 25% overlap). Seedless: the same input gives the same output.",
             inputs=[
                 io.Custom("KANDINSKY_IMAGE_SR").Input("model"),
-                io.Vae.Input("vae", tooltip="The FLUX.1 VAE (ae.safetensors), the release's VAE."),
+                io.Vae.Input("vae", optional=True,
+                             tooltip="Optional: leave empty to use the VAE that came with the model (the release's vae/ folder). "
+                                     "Or connect the FLUX.1 VAE (ae.safetensors) from Load VAE."),
                 io.Image.Input("image"),
                 io.Combo.Input("scale", options=list(SCALES), default="4x",
                                tooltip="1x (enhance): restore detail and clean up the image without changing its size. "
@@ -62,7 +65,11 @@ class KandinskyImageSRUpscale(io.ComfyNode):
         )
 
     @classmethod
-    def execute(cls, model, vae, image, scale, creativity, tile_batch_size, kernels) -> io.NodeOutput:
+    def execute(cls, model, image, scale, creativity, tile_batch_size, kernels, vae=None) -> io.NodeOutput:
+        vae = vae if vae is not None else model.vae
+        if vae is None:
+            raise ValueError("No VAE: put the release's vae/ folder next to the model file, or connect a Load VAE node "
+                             "with the FLUX.1 VAE (ae.safetensors).")
         return io.NodeOutput(upscale.upscale(model, vae, image, SCALES[scale], creativity, tile_batch_size, kernels))
 
 

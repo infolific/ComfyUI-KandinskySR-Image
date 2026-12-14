@@ -4,8 +4,10 @@ Copyright (C) 2026 PedroMarinhoDev (the original ComfyUI-KandinskySR)
 Modifications copyright (C) 2026 the ComfyUI-KandinskySR-Image contributors.
 
 Changes from the original: the video super-resolution nodes, models, kernels, tools, tests, workflow and media were
-removed; the image node gained the 1x (enhance) scale of the Kandinsky ImageSR 2.0 release; the fused kernels'
-availability check moved into kandinsky_sr/kernels/fused.py. See the git history for every change.
+removed; the image node gained the 1x (enhance) scale of the Kandinsky ImageSR 2.0 release; the loader reads
+kandinskylab's release files as downloaded (BF16 folder with its VAE, INT8 / W4A8 ConvRot file), so the conversion
+tools were removed; the fused kernels' availability check moved into kandinsky_sr/kernels/fused.py. See the git
+history for every change.
 
 Licensed under the GNU General Public License v3.0 (see LICENSE), like ComfyUI, whose code it imports, except for
 the parts listed below, which keep their own licences.
@@ -17,12 +19,14 @@ the parts listed below, which keep their own licences.
    - kandinsky_sr/image/model.py: the baked ImageSR transformer
    - kandinsky_sr/image/upscale.py: the tiled one-step pipeline, including the x1 (native-resolution enhancement)
      path and its calibrated creativity timesteps (src/kandinsky_image_sr/pipeline.py)
-   - tools/convert_image_sr.py reads the release's Diffusers transformer.
+   - kandinsky_sr/image/loader.py reads the release files (the Diffusers folder and the ConvRot safetensors) as
+     kandinsky_image_sr/quantization.py and the Diffusers pipeline lay them out.
 
 The model weights are not part of this repository:
 
 - Kandinsky ImageSR 2.0, MIT: https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0
-- the same as single ComfyUI files (bf16 and int8 ConvRot transformers): https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI
-- the FLUX.1 VAE the image nodes use, Apache-2.0: https://huggingface.co/black-forest-labs/FLUX.1-schnell
+- its INT8 and W4A8 ConvRot releases: https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot,
+  https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-W4A8-ConvRot
+- the FLUX.1 VAE bundled with the release, Apache-2.0: https://huggingface.co/black-forest-labs/FLUX.1-schnell
 
 This project is not affiliated with kandinskylab or with PedroMarinhoDev.

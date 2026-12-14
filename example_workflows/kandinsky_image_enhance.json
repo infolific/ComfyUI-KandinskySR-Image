@@ -22,10 +22,10 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "## Kandinsky ImageSR 2.0: enhance without upscaling (1x)\n\nThe output keeps the input's size. Creativity 2 here keeps fine text and detail; 4 is the release default.\n\nOne step per 1024 px output tile (25% overlap, blended). Seedless.\n\n| file | folder |\n|---|---|\n| kandinsky_image_sr_2.0_bf16.safetensors (tools/convert_image_sr.py), or kandinsky_image_sr_2.0_int8_convrot.safetensors (tools/convert_image_sr_int8.py: 4.8 GB, faster) | models/diffusion_models |\n| ae.safetensors (FLUX.1 VAE) | models/vae |\n\n- **scale**: 1x (enhance: same size, restored detail), 2x or 4x (one model for all three; 1x needs the x1 release, see the README).\n- **creativity**: 0-8, 4 is the release default; higher invents more detail.\n- **tile_batch_size** (advanced): tiles per transformer call.\n- **kernels**: fast (fused kernels, as close to the reference as exact) or exact (the reference's ops bit for bit).\n\nModel: [Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) by Kandinsky Lab.\n\nDownload every file, already in this folder layout: [PedroMarinhoDev/Kandinsky-SR-ComfyUI](https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI)."
+        "## Kandinsky ImageSR 2.0: enhance without upscaling (1x)\n\nThe output keeps the input's size. Creativity 2 here keeps fine text and detail; 4 is the release default.\n\nOne step per 1024 px output tile (25% overlap, blended). Seedless.\n\n**Model:** download the release once into `models/diffusion_models`:\n\n```\nhf download kandinskylab/Kandinsky-ImageSR-2.0 --include model_index.json \"transformer/*\" \"vae/*\" --local-dir ComfyUI/models/diffusion_models/Kandinsky-ImageSR-2.0\n```\n\nThen pick **Kandinsky-ImageSR-2.0** in the loader. It brings its own VAE: nothing else to download. For the smaller INT8 ConvRot release, see the README.\n\n- **scale**: 1x (enhance: same size, restored detail), 2x or 4x (one model for all three).\n- **creativity**: 0-8, 4 is the release default; higher invents more detail, lower keeps fine text.\n- **tile_batch_size** (advanced): tiles per transformer call.\n- **kernels**: fast (fused kernels, as close to the reference as exact) or exact (the reference's ops bit for bit).\n\nModel: [Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) by Kandinsky Lab."
       ],
       "widgets_values_named": {
-        "text": "## Kandinsky ImageSR 2.0: enhance without upscaling (1x)\n\nThe output keeps the input's size. Creativity 2 here keeps fine text and detail; 4 is the release default.\n\nOne step per 1024 px output tile (25% overlap, blended). Seedless.\n\n| file | folder |\n|---|---|\n| kandinsky_image_sr_2.0_bf16.safetensors (tools/convert_image_sr.py), or kandinsky_image_sr_2.0_int8_convrot.safetensors (tools/convert_image_sr_int8.py: 4.8 GB, faster) | models/diffusion_models |\n| ae.safetensors (FLUX.1 VAE) | models/vae |\n\n- **scale**: 1x (enhance: same size, restored detail), 2x or 4x (one model for all three; 1x needs the x1 release, see the README).\n- **creativity**: 0-8, 4 is the release default; higher invents more detail.\n- **tile_batch_size** (advanced): tiles per transformer call.\n- **kernels**: fast (fused kernels, as close to the reference as exact) or exact (the reference's ops bit for bit).\n\nModel: [Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) by Kandinsky Lab.\n\nDownload every file, already in this folder layout: [PedroMarinhoDev/Kandinsky-SR-ComfyUI](https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI)."
+        "text": "## Kandinsky ImageSR 2.0: enhance without upscaling (1x)\n\nThe output keeps the input's size. Creativity 2 here keeps fine text and detail; 4 is the release default.\n\nOne step per 1024 px output tile (25% overlap, blended). Seedless.\n\n**Model:** download the release once into `models/diffusion_models`:\n\n```\nhf download kandinskylab/Kandinsky-ImageSR-2.0 --include model_index.json \"transformer/*\" \"vae/*\" --local-dir ComfyUI/models/diffusion_models/Kandinsky-ImageSR-2.0\n```\n\nThen pick **Kandinsky-ImageSR-2.0** in the loader. It brings its own VAE: nothing else to download. For the smaller INT8 ConvRot release, see the README.\n\n- **scale**: 1x (enhance: same size, restored detail), 2x or 4x (one model for all three).\n- **creativity**: 0-8, 4 is the release default; higher invents more detail, lower keeps fine text.\n- **tile_batch_size** (advanced): tiles per transformer call.\n- **kernels**: fast (fused kernels, as close to the reference as exact) or exact (the reference's ops bit for bit).\n\nModel: [Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) by Kandinsky Lab."
       },
       "color": "#432",
       "bgcolor": "#653"
@@ -69,55 +69,10 @@
         "Node name for S&R": "KandinskyImageSRLoader"
       },
       "widgets_values": [
-        "kandinsky_image_sr_2.0_bf16.safetensors"
+        "Kandinsky-ImageSR-2.0"
       ],
       "widgets_values_named": {
-        "model": "kandinsky_image_sr_2.0_bf16.safetensors"
-      }
-    },
-    {
-      "id": 3,
-      "type": "VAELoader",
-      "pos": [
-        570,
-        140
-      ],
-      "size": [
-        330,
-        58
-      ],
-      "flags": {},
-      "order": 2,
-      "mode": 0,
-      "inputs": [
-        {
-          "localized_name": "vae_name",
-          "name": "vae_name",
-          "type": "COMBO",
-          "widget": {
-            "name": "vae_name"
-          },
-          "link": null
-        }
-      ],
-      "outputs": [
-        {
-          "localized_name": "VAE",
-          "name": "VAE",
-          "type": "VAE",
-          "links": [
-            3
-          ]
-        }
-      ],
-      "properties": {
-        "Node name for S&R": "VAELoader"
-      },
-      "widgets_values": [
-        "ae.safetensors"
-      ],
-      "widgets_values_named": {
-        "vae_name": "ae.safetensors"
+        "model": "Kandinsky-ImageSR-2.0"
       }
     },
     {
@@ -125,7 +80,7 @@
       "type": "LoadImage",
       "pos": [
         570,
-        260
+        140
       ],
       "size": [
         330,
@@ -207,7 +162,7 @@
           "localized_name": "vae",
           "name": "vae",
           "type": "VAE",
-          "link": 3
+          "link": null
         },
         {
           "localized_name": "image",
@@ -342,14 +297,6 @@
       5,
       0,
       "KANDINSKY_IMAGE_SR"
-    ],
-    [
-      3,
-      3,
-      0,
-      5,
-      1,
-      "VAE"
     ],
     [
       4,

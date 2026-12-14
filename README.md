@@ -7,7 +7,8 @@
 **ComfyUI-KandinskySR-Image** runs kandinskylab's Kandinsky ImageSR 2.0 natively in ComfyUI: enhance an image at
 its own resolution, or upscale it x2 or x4. It is an image-only fork of
 [PedroMarinhoDev/ComfyUI-KandinskySR](https://github.com/PedroMarinhoDev/ComfyUI-KandinskySR), with every
-video-specific node, model, kernel, tool and dependency removed, and the release's 1x enhancement mode added.
+video-specific node, model, kernel, tool and dependency removed, the release's 1x enhancement mode added, and the
+release's model files loaded as they are downloaded, with no conversion step.
 
 - **Enhance without upscaling.** `1x (enhance)` restores detail and cleans up an image and keeps its size.
 - **The picture.** A small, soft source becomes a large, detailed one, and it stays the same picture: one step per
@@ -15,6 +16,56 @@ video-specific node, model, kernel, tool and dependency removed, and the release
 - **Fast, and it fits.** Fused norm and decode kernels, int8 files; images run twice as fast as the reference.
 
 `images 1x (enhance) · x2 · x4`
+
+## Quick start
+
+You need ComfyUI (a recent version) and an NVIDIA GPU. There is nothing to `pip install`: everything the nodes use
+ships with ComfyUI.
+
+1. **Install the nodes.** In `ComfyUI/custom_nodes`:
+
+   ```bash
+   git clone https://github.com/infolific/ComfyUI-KandinskySR-Image
+   ```
+
+2. **Download the model**, unchanged from kandinskylab's release (about 9.5 GB), into `ComfyUI/models/diffusion_models`.
+   `hf` comes with ComfyUI's Python environment (in older ones it is `huggingface-cli download`, same arguments); run
+   this with that environment active, from the `ComfyUI` folder:
+
+   ```bash
+   hf download kandinskylab/Kandinsky-ImageSR-2.0 --include model_index.json "transformer/*" "vae/*" \
+     --local-dir models/diffusion_models/Kandinsky-ImageSR-2.0
+   ```
+
+   Or download the same files from [the model page](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0/tree/main)
+   in a browser and keep their layout: `model_index.json`, `transformer/` and `vae/` inside
+   `models/diffusion_models/Kandinsky-ImageSR-2.0/`.
+
+3. **Restart ComfyUI** and open [`example_workflows/kandinsky_image_sr.json`](example_workflows/kandinsky_image_sr.json)
+   (x4) or [`kandinsky_image_enhance.json`](example_workflows/kandinsky_image_enhance.json) (1x enhance); they are
+   also in ComfyUI's template browser. Pick your picture in **Load Image** and run.
+
+The release folder brings its own VAE, so there is no separate VAE to download or connect.
+
+### Smaller, faster: INT8 ConvRot (optional)
+
+kandinskylab's [INT8 ConvRot release](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot) is a
+single file about half the size, close to BF16 in quality. Put it in its own folder with the BF16 release's small
+`vae/` folder next to it:
+
+```bash
+hf download kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot --include "*.safetensors" \
+  --local-dir models/diffusion_models/Kandinsky-ImageSR-2.0-INT8-ConvRot
+hf download kandinskylab/Kandinsky-ImageSR-2.0 --include "vae/*" \
+  --local-dir models/diffusion_models/Kandinsky-ImageSR-2.0-INT8-ConvRot
+```
+
+Then pick its `.safetensors` file in **Load Kandinsky Image SR Model**. The
+[W4A8 ConvRot release](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-W4A8-ConvRot) is set up the same
+way.
+
+If you already have the FLUX.1 VAE (`ae.safetensors` in `models/vae`), you can skip the `vae/` download and connect
+a **Load VAE** node to the upscale node's `vae` input instead.
 
 ## Images
 
@@ -60,58 +111,25 @@ creativity timesteps.
 | 2x | 0.15 | 0.07-0.30 |
 | 4x | 0.244 | 0.17-0.38 |
 
-At 1x, lower creativity keeps fine text and detail; higher levels add more texture. The 1x scale needs a
-transformer file that bakes the x1 timesteps: convert the x1 release (revision `44f95143`) as shown under
-[Model files](#model-files). With a file converted from an earlier release, 2x and 4x work and 1x stops with a
-message that says so. [`example_workflows/kandinsky_image_enhance.json`](example_workflows/kandinsky_image_enhance.json)
+At 1x, lower creativity keeps fine text and detail; higher levels add more texture. 1x needs a release that bakes
+the x1 timesteps: the current BF16 release does (revision `44f95143` and newer). With an older download, 2x and 4x
+work and 1x stops with a message that says so. [`example_workflows/kandinsky_image_enhance.json`](example_workflows/kandinsky_image_enhance.json)
 is a ready 1x workflow.
-
-## Install
-
-- **git:** `git clone https://github.com/infolific/ComfyUI-KandinskySR-Image` in `ComfyUI/custom_nodes`.
-
-There is nothing to `pip install`; restart ComfyUI afterwards. Do not install this pack next to the original
-ComfyUI-KandinskySR: both register the same image node IDs.
-
-## Model files
-
-Images need one image transformer directly in `models/diffusion_models/` (no subfolder needed; the file name must start with
-`kandinsky_image_sr`) and the FLUX.1 VAE (`ae.safetensors` in `models/vae/`, which most ComfyUI installs already
-have).
-
-**For 1x, 2x and 4x**, convert the x1 release of the weights (the tools need `torch` and `safetensors`):
-
-```bash
-hf download kandinskylab/Kandinsky-ImageSR-2.0 --revision 44f95143faaac940723baba66e82ad01e8f0cba7 \
-  --include model_index.json --include 'transformer/*' --include 'vae/*' --local-dir ./imagesr-bf16
-python tools/convert_image_sr.py ./imagesr-bf16 ComfyUI/models/diffusion_models/kandinsky_image_sr_2.0_bf16.safetensors
-# optional, smaller and faster:
-python tools/convert_image_sr_int8.py ComfyUI/models/diffusion_models/kandinsky_image_sr_2.0_bf16.safetensors
-```
-
-**For 2x and 4x only**, the upstream pack's ready-converted files work as they are:
-
-| File | Size | Folder |
-|---|---|---|
-| [kandinsky_image_sr_2.0_bf16](https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI/blob/main/diffusion_models/kandinsky-sr/kandinsky_image_sr_2.0_bf16.safetensors) | 9.06 GB | `diffusion_models/` |
-| [kandinsky_image_sr_2.0_int8_convrot](https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI/blob/main/diffusion_models/kandinsky-sr/kandinsky_image_sr_2.0_int8_convrot.safetensors) | 5.14 GB | `diffusion_models/` |
-| [ae](https://huggingface.co/black-forest-labs/FLUX.1-schnell/blob/main/ae.safetensors) (FLUX.1 VAE) | 0.34 GB | `vae/` |
-
-If one of these files does bake the x1 timesteps, 1x works with it too; the node checks the file and tells you.
 
 ## Workflows
 
-[`example_workflows/`](example_workflows/) has an x4 upscale workflow and a 1x enhance workflow; they also show up
-in ComfyUI's template browser. Point their Load Image node at your own file.
+[`example_workflows/`](example_workflows/) has an x4 upscale workflow and a 1x enhance workflow, set up for the BF16
+release folder.
 
 ## Nodes and inputs
 
 Images run a one-step transformer on the FLUX.1 VAE, cut into overlapping 1024 px output tiles and blended back, as
 a ComfyUI model on ComfyUI's own memory management, with no vendored runtime. Two nodes under **Kandinsky SR**:
 
-- **Load Kandinsky Image SR Model:** the image transformer (`bf16` or `int8_convrot`). The VAE is the stock FLUX.1
-  VAE from ComfyUI's own **Load VAE** node.
-- **Kandinsky Image SR Upscale:** `scale` 1x (enhance), 2x or 4x, `creativity` 0-8 (how much detail the model
+- **Load Kandinsky Image SR Model:** lists the release folders and ConvRot files in `models/diffusion_models` and loads
+  the one you pick as downloaded, with its VAE. Single files from the original ComfyUI-KandinskySR pack
+  (`kandinsky_image_sr_2.0_*.safetensors`) still load too.
+- **Kandinsky Image SR Upscale:** `vae` (optional; empty uses the model's own VAE), `scale` 1x (enhance), 2x or 4x, `creativity` 0-8 (how much detail the model
   invents; 4 is the release default), `kernels` fast or exact, `tile_batch_size` (advanced).
 
 ## Speed
