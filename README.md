@@ -42,8 +42,8 @@ ships with ComfyUI.
    `models/diffusion_models/Kandinsky-ImageSR-2.0/`.
 
 3. **Restart ComfyUI** and open [`example_workflows/kandinsky_image_sr.json`](example_workflows/kandinsky_image_sr.json)
-   (x4) or [`kandinsky_image_enhance.json`](example_workflows/kandinsky_image_enhance.json) (1x enhance); they are
-   also in ComfyUI's template browser. Pick your picture in **Load Image** and run.
+   (also in ComfyUI's template browser). Pick your picture in **Load Image**, choose **scale** (`1x (enhance)`,
+   `2x` or `4x`) on the upscale node and run.
 
 The release folder brings its own VAE, so there is no separate VAE to download or connect.
 
@@ -113,13 +113,12 @@ creativity timesteps.
 
 At 1x, lower creativity keeps fine text and detail; higher levels add more texture. 1x needs a release that bakes
 the x1 timesteps: the current BF16 release does (revision `44f95143` and newer). With an older download, 2x and 4x
-work and 1x stops with a message that says so. [`example_workflows/kandinsky_image_enhance.json`](example_workflows/kandinsky_image_enhance.json)
-is a ready 1x workflow.
+work and 1x stops with a message that says so.
 
 ## Workflows
 
-[`example_workflows/`](example_workflows/) has an x4 upscale workflow and a 1x enhance workflow, set up for the BF16
-release folder.
+[`example_workflows/kandinsky_image_sr.json`](example_workflows/kandinsky_image_sr.json) does all three scales: pick
+`1x (enhance)`, `2x` or `4x` in the upscale node's **scale** dropdown. It is set up for the BF16 release folder.
 
 ## Nodes and inputs
 
