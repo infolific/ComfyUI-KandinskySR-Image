@@ -20,7 +20,7 @@ class LoadKandinskyImageSRModel(io.ComfyNode):
             category="Kandinsky SR",
             description="Loads the Kandinsky ImageSR 2.0 transformer (one model for 1x enhance, x2 and x4).",
             inputs=[io.Combo.Input("model", options=files, default=next((f for f in files if f.endswith("_bf16.safetensors")), files[0] if files else None),
-                                   tooltip="models/diffusion_models: kandinsky_image_sr_2.0_bf16 (tools/convert_image_sr.py) or "
+                                   tooltip="models/diffusion_models (no subfolder needed): kandinsky_image_sr_2.0_bf16 (tools/convert_image_sr.py) or "
                                            "kandinsky_image_sr_2.0_int8_convrot (tools/convert_image_sr_int8.py: 4.8 GB, faster, close to bf16).")],
             outputs=[io.Custom("KANDINSKY_IMAGE_SR").Output(display_name="model")],
         )

@@ -22,10 +22,10 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "## Kandinsky ImageSR 2.0: enhance without upscaling (1x)\n\nThe output keeps the input's size. Creativity 2 here keeps fine text and detail; 4 is the release default.\n\nOne step per 1024 px output tile (25% overlap, blended). Seedless.\n\n| file | folder |\n|---|---|\n| kandinsky_image_sr_2.0_bf16.safetensors (tools/convert_image_sr.py), or kandinsky_image_sr_2.0_int8_convrot.safetensors (tools/convert_image_sr_int8.py: 4.8 GB, faster) | models/diffusion_models/kandinsky-sr |\n| ae.safetensors (FLUX.1 VAE) | models/vae |\n\n- **scale**: 1x (enhance: same size, restored detail), 2x or 4x (one model for all three; 1x needs the x1 release, see the README).\n- **creativity**: 0-8, 4 is the release default; higher invents more detail.\n- **tile_batch_size** (advanced): tiles per transformer call.\n- **kernels**: fast (fused kernels, as close to the reference as exact) or exact (the reference's ops bit for bit).\n\nModel: [Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) by Kandinsky Lab.\n\nDownload every file, already in this folder layout: [PedroMarinhoDev/Kandinsky-SR-ComfyUI](https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI)."
+        "## Kandinsky ImageSR 2.0: enhance without upscaling (1x)\n\nThe output keeps the input's size. Creativity 2 here keeps fine text and detail; 4 is the release default.\n\nOne step per 1024 px output tile (25% overlap, blended). Seedless.\n\n| file | folder |\n|---|---|\n| kandinsky_image_sr_2.0_bf16.safetensors (tools/convert_image_sr.py), or kandinsky_image_sr_2.0_int8_convrot.safetensors (tools/convert_image_sr_int8.py: 4.8 GB, faster) | models/diffusion_models |\n| ae.safetensors (FLUX.1 VAE) | models/vae |\n\n- **scale**: 1x (enhance: same size, restored detail), 2x or 4x (one model for all three; 1x needs the x1 release, see the README).\n- **creativity**: 0-8, 4 is the release default; higher invents more detail.\n- **tile_batch_size** (advanced): tiles per transformer call.\n- **kernels**: fast (fused kernels, as close to the reference as exact) or exact (the reference's ops bit for bit).\n\nModel: [Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) by Kandinsky Lab.\n\nDownload every file, already in this folder layout: [PedroMarinhoDev/Kandinsky-SR-ComfyUI](https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI)."
       ],
       "widgets_values_named": {
-        "text": "## Kandinsky ImageSR 2.0: x2 / x4 image super-resolution\n\nOne step per 1024 px output tile (25% overlap, blended). Seedless.\n\n| file | folder |\n|---|---|\n| kandinsky_image_sr_2.0_bf16.safetensors (tools/convert_image_sr.py), or kandinsky_image_sr_2.0_int8_convrot.safetensors (tools/convert_image_sr_int8.py: 4.8 GB, faster) | models/diffusion_models/kandinsky-sr |\n| ae.safetensors (FLUX.1 VAE) | models/vae |\n\n- **scale**: 2x or 4x (one model for both).\n- **creativity**: 0-8, 4 is the release default; higher invents more detail.\n- **tile_batch_size** (advanced): tiles per transformer call.\n- **kernels**: fast (fused kernels, as close to the reference as exact) or exact (the reference's ops bit for bit).\n\nModel: [Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) by Kandinsky Lab."
+        "text": "## Kandinsky ImageSR 2.0: enhance without upscaling (1x)\n\nThe output keeps the input's size. Creativity 2 here keeps fine text and detail; 4 is the release default.\n\nOne step per 1024 px output tile (25% overlap, blended). Seedless.\n\n| file | folder |\n|---|---|\n| kandinsky_image_sr_2.0_bf16.safetensors (tools/convert_image_sr.py), or kandinsky_image_sr_2.0_int8_convrot.safetensors (tools/convert_image_sr_int8.py: 4.8 GB, faster) | models/diffusion_models |\n| ae.safetensors (FLUX.1 VAE) | models/vae |\n\n- **scale**: 1x (enhance: same size, restored detail), 2x or 4x (one model for all three; 1x needs the x1 release, see the README).\n- **creativity**: 0-8, 4 is the release default; higher invents more detail.\n- **tile_batch_size** (advanced): tiles per transformer call.\n- **kernels**: fast (fused kernels, as close to the reference as exact) or exact (the reference's ops bit for bit).\n\nModel: [Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) by Kandinsky Lab.\n\nDownload every file, already in this folder layout: [PedroMarinhoDev/Kandinsky-SR-ComfyUI](https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI)."
       },
       "color": "#432",
       "bgcolor": "#653"
@@ -69,10 +69,10 @@
         "Node name for S&R": "KandinskyImageSRLoader"
       },
       "widgets_values": [
-        "kandinsky-sr/kandinsky_image_sr_2.0_bf16.safetensors"
+        "kandinsky_image_sr_2.0_bf16.safetensors"
       ],
       "widgets_values_named": {
-        "model": "kandinsky-sr/kandinsky_image_sr_2.0_bf16.safetensors"
+        "model": "kandinsky_image_sr_2.0_bf16.safetensors"
       }
     },
     {
@@ -272,8 +272,8 @@
         "fast"
       ],
       "widgets_values_named": {
-        "scale": "4x",
-        "creativity": 4,
+        "scale": "1x (enhance)",
+        "creativity": 2,
         "tile_batch_size": 1,
         "kernels": "fast"
       }
@@ -322,7 +322,7 @@
         "kandinsky_image_enhance"
       ],
       "widgets_values_named": {
-        "filename_prefix": "kandinsky_image_sr"
+        "filename_prefix": "kandinsky_image_enhance"
       }
     }
   ],

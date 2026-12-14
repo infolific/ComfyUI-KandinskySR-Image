@@ -75,7 +75,7 @@ ComfyUI-KandinskySR: both register the same image node IDs.
 
 ## Model files
 
-Images need one image transformer in `models/diffusion_models/` (any subfolder; the file name must start with
+Images need one image transformer directly in `models/diffusion_models/` (no subfolder needed; the file name must start with
 `kandinsky_image_sr`) and the FLUX.1 VAE (`ae.safetensors` in `models/vae/`, which most ComfyUI installs already
 have).
 
@@ -84,17 +84,17 @@ have).
 ```bash
 hf download kandinskylab/Kandinsky-ImageSR-2.0 --revision 44f95143faaac940723baba66e82ad01e8f0cba7 \
   --include model_index.json --include 'transformer/*' --include 'vae/*' --local-dir ./imagesr-bf16
-python tools/convert_image_sr.py ./imagesr-bf16 ComfyUI/models/diffusion_models/kandinsky-sr/kandinsky_image_sr_2.0_bf16.safetensors
+python tools/convert_image_sr.py ./imagesr-bf16 ComfyUI/models/diffusion_models/kandinsky_image_sr_2.0_bf16.safetensors
 # optional, smaller and faster:
-python tools/convert_image_sr_int8.py ComfyUI/models/diffusion_models/kandinsky-sr/kandinsky_image_sr_2.0_bf16.safetensors
+python tools/convert_image_sr_int8.py ComfyUI/models/diffusion_models/kandinsky_image_sr_2.0_bf16.safetensors
 ```
 
 **For 2x and 4x only**, the upstream pack's ready-converted files work as they are:
 
 | File | Size | Folder |
 |---|---|---|
-| [kandinsky_image_sr_2.0_bf16](https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI/blob/main/diffusion_models/kandinsky-sr/kandinsky_image_sr_2.0_bf16.safetensors) | 9.06 GB | `diffusion_models/kandinsky-sr/` |
-| [kandinsky_image_sr_2.0_int8_convrot](https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI/blob/main/diffusion_models/kandinsky-sr/kandinsky_image_sr_2.0_int8_convrot.safetensors) | 5.14 GB | `diffusion_models/kandinsky-sr/` |
+| [kandinsky_image_sr_2.0_bf16](https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI/blob/main/diffusion_models/kandinsky-sr/kandinsky_image_sr_2.0_bf16.safetensors) | 9.06 GB | `diffusion_models/` |
+| [kandinsky_image_sr_2.0_int8_convrot](https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI/blob/main/diffusion_models/kandinsky-sr/kandinsky_image_sr_2.0_int8_convrot.safetensors) | 5.14 GB | `diffusion_models/` |
 | [ae](https://huggingface.co/black-forest-labs/FLUX.1-schnell/blob/main/ae.safetensors) (FLUX.1 VAE) | 0.34 GB | `vae/` |
 
 If one of these files does bake the x1 timesteps, 1x works with it too; the node checks the file and tells you.
