@@ -1,6 +1,10 @@
 """The reference's tiled one-step pipeline (KandinskyImageSRPipeline.__call__) on ComfyUI's model management and a
-stock FLUX VAE: LQ tiles of tile_size / factor with replicate padding up to one tile, bicubic to tile_size, VAE
-encode, one transformer step, corrected = lq - t * prediction, VAE decode, boundary-aware Hann blend, crop."""
+stock FLUX VAE: LQ tiles of tile_size / factor with replicate padding up to one tile, bicubic to tile_size (skipped at
+x1, where the LQ tile already is tile_size), VAE encode, one transformer step, corrected = lq - t * prediction, VAE
+decode, boundary-aware Hann blend, crop.
+
+factor 1 is the reference's native-resolution enhancement (upscale_factor=1): the same model and step at the input's
+own size, with its own calibrated timesteps. It needs a file converted from a bundle that bakes the x1 timesteps."""
 import functools
 import logging
 import math
@@ -16,10 +20,38 @@ from . import vae_fast
 
 log = logging.getLogger("KandinskySR")
 
+# the first release of kandinskylab/Kandinsky-ImageSR-2.0 whose transformer bakes the x1 timesteps (26 in all)
+X1_RELEASE_REVISION = "44f95143faaac940723baba66e82ad01e8f0cba7"
+
+# the reference's calibrated timesteps per factor and creativity level 0-8 (kandinsky_image_sr/pipeline.py)
 CREATIVITY_TIMESTEPS = {
+    1: (0.005, 0.015, 0.025, 0.035, 0.05, 0.07, 0.086, 0.10, 0.118),
     2: (0.07, 0.086, 0.118, 0.134, 0.15, 0.18, 0.21, 0.27, 0.30),
     4: (0.17, 0.1885, 0.207, 0.2255, 0.244, 0.278, 0.312, 0.346, 0.38),
 }
+# the first x1 bundle recorded its default (0.025) before the x1 presets were recalibrated; the reference keeps this
+# table for it
+LEGACY_X1_CREATIVITY_TIMESTEPS = (0.005, 0.01, 0.015, 0.02, 0.025, 0.035, 0.05, 0.07, 0.10)
+
+
+def creativity_timestep(model, factor, creativity):
+    """The reference's _resolve_timestep for a creativity level, checked against the timesteps baked into the file."""
+    if factor not in CREATIVITY_TIMESTEPS:
+        raise ValueError(f"scale x{factor} is not supported; choose x1, x2 or x4")
+    if not 0 <= creativity <= 8:
+        raise ValueError(f"creativity must be an integer from 0 to 8, got {creativity!r}")
+    values = CREATIVITY_TIMESTEPS[factor]
+    if factor == 1 and abs(model.default_timesteps.get(1, -1.0) - LEGACY_X1_CREATIVITY_TIMESTEPS[4]) <= 1e-6:
+        values = LEGACY_X1_CREATIVITY_TIMESTEPS
+    timestep = values[creativity]
+    if not model.supports(factor) or not model.has_timestep(timestep):
+        if factor == 1:
+            raise ValueError(
+                "This Kandinsky ImageSR file has no x1 (enhance) timesteps baked in: it was converted from an older "
+                "release. Convert the x1 release (kandinskylab/Kandinsky-ImageSR-2.0, revision "
+                f"{X1_RELEASE_REVISION[:8]} or newer) with tools/convert_image_sr.py, then choose 1x again.")
+        model.timestep_index(timestep)  # raises with the baked values
+    return timestep
 
 
 def tile_positions(length, tile, stride):
@@ -67,7 +99,8 @@ def _fast_available(device):
 
 
 def upscale_image(model, vae, image, factor, timestep, tile_batch=1, progress=None, kernels="exact"):
-    """image: [H, W, 3] float in [0, 1] on the CPU. Returns [H * factor, W * factor, 3] float32 on the CPU.
+    """image: [H, W, 3] float in [0, 1] on the CPU. Returns [H * factor, W * factor, 3] float32 on the CPU (factor 1:
+    the enhanced image at the input's size).
     kernels: "exact" (the reference's ops, the stock VAE calls) or "fast" (fused kernels where the device runs them, and
     vae_fast's encode and float16 decode)."""
     patcher = model.patcher
@@ -97,8 +130,9 @@ def upscale_image(model, vae, image, factor, timestep, tile_batch=1, progress=No
     for start in range(0, len(cells), tile_batch):
         comfy.model_management.throw_exception_if_processing_interrupted()
         chunk = cells[start:start + tile_batch]
-        tiles = [F.interpolate(pixels[:, :, tops[r]:tops[r] + lq_tile, lefts[c]:lefts[c] + lq_tile], size=(tile_size, tile_size),
-                               mode="bicubic", align_corners=False) for r, c in chunk]
+        tiles = [pixels[:, :, tops[r]:tops[r] + lq_tile, lefts[c]:lefts[c] + lq_tile] for r, c in chunk]
+        if factor != 1:  # at x1 the LQ tile is already tile_size: the reference enhances it as it is
+            tiles = [F.interpolate(tile, size=(tile_size, tile_size), mode="bicubic", align_corners=False) for tile in tiles]
         tiles = torch.cat(tiles).clamp(0.0, 1.0)
         if fast:
             lq = vae_fast.encode(vae, tiles.to(vae.device)).to(device) * scaling
@@ -126,8 +160,9 @@ def upscale_image(model, vae, image, factor, timestep, tile_batch=1, progress=No
 
 
 def upscale(model, vae, images, factor, creativity=4, tile_batch=1, kernels="exact"):
-    """images: IMAGE [B, H, W, 3]. creativity 0-8 picks the factor's calibrated timestep (4 is the release default)."""
-    timestep = CREATIVITY_TIMESTEPS[factor][creativity]
+    """images: IMAGE [B, H, W, 3]. factor 1 (enhance at the same resolution), 2 or 4. creativity 0-8 picks the factor's
+    calibrated timestep (4 is the release default)."""
+    timestep = creativity_timestep(model, factor, creativity)
     lq_tile, tops, lefts = tile_grid(images.shape[1], images.shape[2], factor, model.tile_size, model.overlap)
     progress = comfy.utils.ProgressBar(images.shape[0] * len(tops) * len(lefts))
     return torch.stack([upscale_image(model, vae, image, factor, timestep, tile_batch, progress, kernels) for image in images])

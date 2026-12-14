@@ -2,6 +2,15 @@
 
     python tools/convert_image_sr.py <bundle dir> <output .safetensors>
 
+For the 1x (enhance) scale, convert the x1 release, which bakes the x1 timesteps (26 in all) and lists x1 in
+model_index.json:
+
+    hf download kandinskylab/Kandinsky-ImageSR-2.0 --revision 44f95143faaac940723baba66e82ad01e8f0cba7 \
+        --include model_index.json --include 'transformer/*' --include 'vae/*' --local-dir ./imagesr-bf16
+    python tools/convert_image_sr.py ./imagesr-bf16 kandinsky_image_sr_2.0_bf16.safetensors
+
+A file converted from an earlier revision serves 2x and 4x only.
+
 Keys keep the checkpoint's names. The two timestep tables (time_embed_table, xattn_bias_table) stay float32 as the
 reference keeps and adds them; every other tensor is bf16. The modulation layers are float32 in the release but the
 reference runs them under bf16 autocast, so their bf16 copy computes the same numbers. The architecture, the baked

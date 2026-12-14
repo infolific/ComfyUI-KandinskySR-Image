@@ -29,6 +29,14 @@ class ImageSR:
         self.tile_size = int(metadata["tile_size"])
         self.overlap = float(metadata["overlap"])
         self.scaling_factor = float(metadata["vae_scaling_factor"])
+        # older converted files may lack the list; their bundles served x2 and x4
+        self.upscale_factors = tuple(int(f) for f in json.loads(metadata.get("upscale_factors", "[2, 4]")))
+
+    def supports(self, factor):
+        return factor in self.upscale_factors
+
+    def has_timestep(self, timestep):
+        return any(abs(t - timestep) <= 1e-6 for t in self.baked_timesteps)
 
     def timestep_index(self, timestep):
         for i, t in enumerate(self.baked_timesteps):
