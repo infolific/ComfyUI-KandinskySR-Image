@@ -153,3 +153,32 @@ def test_fast_vae_view_leaves_the_decoder_alone():
     assert view is not decoder and view.fused_norm and all(getattr(m, "fused_norm", True) for m in view.modules())
     assert flags == {n: (getattr(m, "fused_norm", None), getattr(m, "comfy_cast_weights", None)) for n, m in decoder.named_modules()}
     assert all(a is b for a, b in zip(view.parameters(), decoder.parameters()))
+
+
+def test_tiny_baked_modulation_model_matches_reference():
+    """The current release's layout: each block's modulation baked into visual_modulation_table (bf16)."""
+    baked = reference("baked_transformer")
+    torch.manual_seed(0)
+    cfg = dict(in_visual_dim=16, out_visual_dim=16, time_dim=32, patch_size=(1, 2, 2), model_dim=256, ff_dim=512,
+               num_visual_blocks=2, axes_dims=(32, 48, 48))
+    ref = baked.KandinskyImageSRBakedTransformer3DModel(**cfg, baked_timesteps=(0.15, 0.244), baked_latent_size=16,
+                                                       baked_visual_modulation=True).eval()
+    for p in list(ref.parameters()) + list(ref.buffers()):
+        if p.dtype in (torch.float32, torch.bfloat16) and p.ndim > 0:
+            p.data.normal_(0, 0.05)
+    ref.set_attention_backend("native")
+    assert all(b.visual_modulation is None for b in ref.visual_transformer_blocks)
+    ours = image_model.KandinskyImageSR(**cfg, num_timesteps=2, baked_visual_modulation=True, dtype=torch.float32,
+                                        operations=comfy.ops.manual_cast)
+    result = ours.load_state_dict(ref.state_dict(), strict=True)
+    assert not result.missing_keys and not result.unexpected_keys
+    x = torch.randn(1, 16, 16, 16)
+    with torch.inference_mode(), torch.autocast("cpu", dtype=torch.bfloat16):
+        theirs = ref(hidden_states=x.permute(0, 2, 3, 1).unsqueeze(1).bfloat16(), encoder_hidden_states=None,
+                     timestep=torch.full((1,), 244.0), pooled_projections=None,
+                     visual_rope_pos=(torch.arange(1), torch.arange(8), torch.arange(8)), text_rope_pos=None, return_dict=False)
+    with torch.inference_mode():
+        got = ours(x, 1).float()
+    theirs = theirs.squeeze(1).permute(0, 3, 1, 2).float()
+    assert got.shape == theirs.shape
+    assert (got - theirs).abs().max() / theirs.abs().max() < 5e-2
