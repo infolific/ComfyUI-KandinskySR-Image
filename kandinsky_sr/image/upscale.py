@@ -4,7 +4,7 @@ x1, where the LQ tile already is tile_size), VAE encode, one transformer step, c
 decode, boundary-aware Hann blend, crop.
 
 factor 1 is the reference's native-resolution enhancement (upscale_factor=1): the same model and step at the input's
-own size, with its own calibrated timesteps. It needs a file converted from a bundle that bakes the x1 timesteps."""
+own size, with its own calibrated timesteps. It needs a release that bakes the x1 timesteps."""
 import functools
 import logging
 import math
@@ -47,9 +47,9 @@ def creativity_timestep(model, factor, creativity):
     if not model.supports(factor) or not model.has_timestep(timestep):
         if factor == 1:
             raise ValueError(
-                "This Kandinsky ImageSR file has no x1 (enhance) timesteps baked in: it was converted from an older "
-                "release. Convert the x1 release (kandinskylab/Kandinsky-ImageSR-2.0, revision "
-                f"{X1_RELEASE_REVISION[:8]} or newer) with tools/convert_image_sr.py, then choose 1x again.")
+                "This Kandinsky ImageSR model has no x1 (enhance) timesteps baked in: it comes from an older release. "
+                "Download the current release (kandinskylab/Kandinsky-ImageSR-2.0, revision "
+                f"{X1_RELEASE_REVISION[:8]} or newer) and choose 1x again.")
         model.timestep_index(timestep)  # raises with the baked values
     return timestep
 
