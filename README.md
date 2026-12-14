@@ -32,18 +32,11 @@ everything the nodes use ships with ComfyUI.
    Without Git: on the GitHub page choose **Code > Download ZIP**, extract it into `ComfyUI\custom_nodes`, and
    rename the extracted folder to `ComfyUI-KandinskySR-Image`.
 
-2. **Download the model**, unchanged from kandinskylab's release (about 9.5 GB). Portable ComfyUI's embedded Python
-   includes Hugging Face's `hf` downloader at `python_embeded\Scripts\hf.exe`:
+2. **Download the model**, unchanged from kandinskylab's release (about 9.5 GB). This uses the Hugging Face
+   downloader that ComfyUI's embedded Python already includes:
 
    ```bat
-   python_embeded\Scripts\hf.exe download kandinskylab/Kandinsky-ImageSR-2.0 --include model_index.json "transformer/*" "vae/*" --local-dir ComfyUI\models\diffusion_models\Kandinsky-ImageSR-2.0
-   ```
-
-   If `hf.exe` is not there (older portable builds), install it into the embedded Python first, then run the
-   command above:
-
-   ```bat
-   python_embeded\python.exe -m pip install -U huggingface_hub
+   python_embeded\python.exe -c "from huggingface_hub import snapshot_download as d; d('kandinskylab/Kandinsky-ImageSR-2.0', allow_patterns=['model_index.json', 'transformer/*', 'vae/*'], local_dir=r'ComfyUI\models\diffusion_models\Kandinsky-ImageSR-2.0')"
    ```
 
    Or download the same files from [the model page](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0/tree/main)
@@ -64,8 +57,8 @@ single file about half the size, close to BF16 in quality. Put it in its own fol
 `vae\` folder next to it:
 
 ```bat
-python_embeded\Scripts\hf.exe download kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot --include "*.safetensors" --local-dir ComfyUI\models\diffusion_models\Kandinsky-ImageSR-2.0-INT8-ConvRot
-python_embeded\Scripts\hf.exe download kandinskylab/Kandinsky-ImageSR-2.0 --include "vae/*" --local-dir ComfyUI\models\diffusion_models\Kandinsky-ImageSR-2.0-INT8-ConvRot
+python_embeded\python.exe -c "from huggingface_hub import snapshot_download as d; d('kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot', allow_patterns=['*.safetensors'], local_dir=r'ComfyUI\models\diffusion_models\Kandinsky-ImageSR-2.0-INT8-ConvRot')"
+python_embeded\python.exe -c "from huggingface_hub import snapshot_download as d; d('kandinskylab/Kandinsky-ImageSR-2.0', allow_patterns=['vae/*'], local_dir=r'ComfyUI\models\diffusion_models\Kandinsky-ImageSR-2.0-INT8-ConvRot')"
 ```
 
 Then pick its `.safetensors` file in **Load Kandinsky Image SR Model**. The
@@ -75,9 +68,9 @@ way.
 If you already have the FLUX.1 VAE (`ae.safetensors` in `ComfyUI\models\vae`), you can skip the `vae/` download and connect
 a **Load VAE** node to the upscale node's `vae` input instead.
 
-Not on ComfyUI Portable? The steps are the same: clone into `ComfyUI/custom_nodes`, and run `hf download` with the
-same arguments from your ComfyUI folder in ComfyUI's Python environment, with `models/diffusion_models/...` as the
-`--local-dir`.
+Not on ComfyUI Portable? The steps are the same: clone into `ComfyUI/custom_nodes`, and run the same
+`snapshot_download` commands with ComfyUI's Python from your ComfyUI folder, with `models/diffusion_models/...` as
+`local_dir`.
 
 ## Images
 
