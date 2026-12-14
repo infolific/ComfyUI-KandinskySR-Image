@@ -22,10 +22,10 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "## Kandinsky ImageSR 2.0: enhance (1x) or upscale (2x / 4x)\n\nOne step per 1024 px output tile (25% overlap, blended). Seedless.\n\n**Model:** download the release once. In ComfyUI Portable, from the `ComfyUI_windows_portable` folder:\n\n```\npython_embeded\\python.exe -c \"from huggingface_hub import snapshot_download as d; d('kandinskylab/Kandinsky-ImageSR-2.0', allow_patterns=['model_index.json', 'transformer/*', 'vae/*'], local_dir=r'ComfyUI\\models\\diffusion_models\\Kandinsky-ImageSR-2.0')\"\n```\n\nThen pick **Kandinsky-ImageSR-2.0** in the loader. It brings its own VAE: nothing else to download. For the smaller INT8 ConvRot release, see the README.\n\n- **scale**: pick the mode here. 1x (enhance) keeps the image's size and restores detail (try creativity 2 for text and fine detail); 2x and 4x upscale. One model serves all three.\n- **creativity**: 0-8, 4 is the release default; higher invents more detail, lower keeps fine text.\n- **output_size**: none (default) keeps the result as it is; *multiple of input* resizes to the input's size \u00d7 **multiple** (e.g. 0.5 or 2.5); *width* / *height* resizes that side to **pixels**, keeping the aspect ratio.\n- **overlap** (advanced): tile overlap, 0.25 by default; more blends seams more smoothly but is slower.\n- **tile_batch_size** (advanced): tiles per transformer call.\n- **kernels**: fast (fused kernels, as close to the reference as exact) or exact (the reference's ops bit for bit).\n\nModel: [Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) by Kandinsky Lab."
+        "## Kandinsky ImageSR 2.0: enhance (1x) or upscale (2x / 4x)\n\nOne step per 1024 px output tile (25% overlap, blended). Seedless.\n\n**Model:** download the release once. In ComfyUI Portable, from the `ComfyUI_windows_portable` folder:\n\n```\npython_embeded\\python.exe -c \"from huggingface_hub import snapshot_download as d; d('kandinskylab/Kandinsky-ImageSR-2.0', allow_patterns=['model_index.json', 'transformer/*', 'vae/*'], local_dir=r'ComfyUI\\models\\diffusion_models\\Kandinsky-ImageSR-2.0')\"\n```\n\nThen pick **Kandinsky-ImageSR-2.0** in the loader. It brings its own VAE: nothing else to download. For the smaller INT8 ConvRot release, see the README.\n\n- **scale**: pick the mode here. 1x (enhance) keeps the image's size and restores detail (try creativity 2 for text and fine detail); 2x and 4x upscale. One model serves all three.\n- **creativity**: 0-8, 4 is the release default; higher invents more detail, lower keeps fine text.\n- **overlap** (advanced): tile overlap, 0.25 by default; more blends seams more smoothly but is slower.\n- **tile_batch_size** (advanced): tiles per transformer call.\n- **kernels**: fast (fused kernels, as close to the reference as exact) or exact (the reference's ops bit for bit).\n\nModel: [Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) by Kandinsky Lab."
       ],
       "widgets_values_named": {
-        "text": "## Kandinsky ImageSR 2.0: enhance (1x) or upscale (2x / 4x)\n\nOne step per 1024 px output tile (25% overlap, blended). Seedless.\n\n**Model:** download the release once. In ComfyUI Portable, from the `ComfyUI_windows_portable` folder:\n\n```\npython_embeded\\python.exe -c \"from huggingface_hub import snapshot_download as d; d('kandinskylab/Kandinsky-ImageSR-2.0', allow_patterns=['model_index.json', 'transformer/*', 'vae/*'], local_dir=r'ComfyUI\\models\\diffusion_models\\Kandinsky-ImageSR-2.0')\"\n```\n\nThen pick **Kandinsky-ImageSR-2.0** in the loader. It brings its own VAE: nothing else to download. For the smaller INT8 ConvRot release, see the README.\n\n- **scale**: pick the mode here. 1x (enhance) keeps the image's size and restores detail (try creativity 2 for text and fine detail); 2x and 4x upscale. One model serves all three.\n- **creativity**: 0-8, 4 is the release default; higher invents more detail, lower keeps fine text.\n- **output_size**: none (default) keeps the result as it is; *multiple of input* resizes to the input's size \u00d7 **multiple** (e.g. 0.5 or 2.5); *width* / *height* resizes that side to **pixels**, keeping the aspect ratio.\n- **overlap** (advanced): tile overlap, 0.25 by default; more blends seams more smoothly but is slower.\n- **tile_batch_size** (advanced): tiles per transformer call.\n- **kernels**: fast (fused kernels, as close to the reference as exact) or exact (the reference's ops bit for bit).\n\nModel: [Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) by Kandinsky Lab."
+        "text": "## Kandinsky ImageSR 2.0: enhance (1x) or upscale (2x / 4x)\n\nOne step per 1024 px output tile (25% overlap, blended). Seedless.\n\n**Model:** download the release once. In ComfyUI Portable, from the `ComfyUI_windows_portable` folder:\n\n```\npython_embeded\\python.exe -c \"from huggingface_hub import snapshot_download as d; d('kandinskylab/Kandinsky-ImageSR-2.0', allow_patterns=['model_index.json', 'transformer/*', 'vae/*'], local_dir=r'ComfyUI\\models\\diffusion_models\\Kandinsky-ImageSR-2.0')\"\n```\n\nThen pick **Kandinsky-ImageSR-2.0** in the loader. It brings its own VAE: nothing else to download. For the smaller INT8 ConvRot release, see the README.\n\n- **scale**: pick the mode here. 1x (enhance) keeps the image's size and restores detail (try creativity 2 for text and fine detail); 2x and 4x upscale. One model serves all three.\n- **creativity**: 0-8, 4 is the release default; higher invents more detail, lower keeps fine text.\n- **overlap** (advanced): tile overlap, 0.25 by default; more blends seams more smoothly but is slower.\n- **tile_batch_size** (advanced): tiles per transformer call.\n- **kernels**: fast (fused kernels, as close to the reference as exact) or exact (the reference's ops bit for bit).\n\nModel: [Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) by Kandinsky Lab."
       },
       "color": "#432",
       "bgcolor": "#653"
@@ -146,7 +146,7 @@
       ],
       "size": [
         300,
-        290
+        200
       ],
       "flags": {},
       "order": 4,
@@ -214,33 +214,6 @@
             "name": "overlap"
           },
           "link": null
-        },
-        {
-          "localized_name": "output_size",
-          "name": "output_size",
-          "type": "COMBO",
-          "widget": {
-            "name": "output_size"
-          },
-          "link": null
-        },
-        {
-          "localized_name": "multiple",
-          "name": "multiple",
-          "type": "FLOAT",
-          "widget": {
-            "name": "multiple"
-          },
-          "link": null
-        },
-        {
-          "localized_name": "pixels",
-          "name": "pixels",
-          "type": "INT",
-          "widget": {
-            "name": "pixels"
-          },
-          "link": null
         }
       ],
       "outputs": [
@@ -261,20 +234,14 @@
         4,
         1,
         "fast",
-        0.25,
-        "none",
-        1.0,
-        2048
+        0.25
       ],
       "widgets_values_named": {
         "scale": "4x",
         "creativity": 4,
         "tile_batch_size": 1,
         "kernels": "fast",
-        "overlap": 0.25,
-        "output_size": "none",
-        "multiple": 1.0,
-        "pixels": 2048
+        "overlap": 0.25
       }
     },
     {
