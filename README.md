@@ -50,6 +50,13 @@ everything the nodes use ships with ComfyUI.
 
 The release folder brings its own VAE, so there is no separate VAE to download or connect.
 
+### Updating
+
+Close ComfyUI, then from the `ComfyUI_windows_portable` folder run
+`git -C ComfyUI\custom_nodes\ComfyUI-KandinskySR-Image pull` (or, without Git, delete the folder and extract a fresh
+ZIP in its place). Start ComfyUI again. The console prints `Kandinsky SR Image <version> loaded` at startup, and the
+loader node's title shows the same version, so you can see which copy is running.
+
 ### Smaller, faster: INT8 ConvRot (optional)
 
 kandinskylab's [INT8 ConvRot release](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot) is a

@@ -27,6 +27,8 @@ from .model import KandinskyImageSR
 
 log = logging.getLogger("KandinskySR")
 
+VERSION = "1.2.0"  # keep in step with pyproject.toml; shown in the loader node and in its errors
+
 ARCH_KEYS = ("in_visual_dim", "out_visual_dim", "time_dim", "patch_size", "model_dim", "ff_dim", "num_visual_blocks",
              "axes_dims", "visual_cond", "baked_latent_size")
 FP32_KEYS = ("time_embed_table", "xattn_bias_table")
@@ -189,6 +191,8 @@ def build(state_dict, settings, dtype=torch.bfloat16, vae=None, name="model"):
     load_device = comfy.model_management.get_torch_device()
     offload_device = comfy.model_management.unet_offload_device()
     arch = dict(settings["architecture"])
+    # the weights decide the block layout: the current release bakes each block's modulation into a table
+    arch["baked_visual_modulation"] = any(k.endswith(".visual_modulation_table") for k in state_dict)
     if arch.pop("visual_cond"):
         raise ValueError("visual_cond checkpoints are not supported")
     arch.pop("baked_latent_size")
@@ -204,7 +208,10 @@ def build(state_dict, settings, dtype=torch.bfloat16, vae=None, name="model"):
     # attribute access on purpose: main.py rebinds CoreModelPatcher to the dynamic patcher after imports
     patcher = comfy.model_patcher.CoreModelPatcher(model, load_device=load_device, offload_device=offload_device)
     size = sum(t.numel() * t.element_size() for t in state_dict.values()) / 2**30
-    model.load_state_dict(state_dict, strict=True, assign=patcher.is_dynamic())
+    try:
+        model.load_state_dict(state_dict, strict=True, assign=patcher.is_dynamic())
+    except RuntimeError as error:
+        raise RuntimeError(f"Kandinsky SR Image {VERSION}: {name} does not match the model layout. {error}") from error
     log.info("Kandinsky ImageSR: loaded %s (%.1f GB)", name, size)
     return ImageSR(patcher, settings, vae)
 

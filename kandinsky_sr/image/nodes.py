@@ -14,7 +14,7 @@ class LoadKandinskyImageSRModel(io.ComfyNode):
         models = loader.find_models(folder_paths.get_folder_paths("diffusion_models"))
         return io.Schema(
             node_id="KandinskyImageSRLoader",
-            display_name="Load Kandinsky Image SR Model",
+            display_name=f"Load Kandinsky Image SR Model (v{loader.VERSION})",
             category="Kandinsky SR",
             description="Loads Kandinsky ImageSR 2.0 from kandinskylab's release files, as downloaded (one model for 1x "
                         "enhance, x2 and x4).",

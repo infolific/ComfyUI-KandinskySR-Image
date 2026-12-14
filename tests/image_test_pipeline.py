@@ -136,6 +136,7 @@ def test_tiny_model_matches_reference_fp32():
 
 def test_node_schemas():
     from ksr_pack.kandinsky_sr.image import nodes
+    assert nodes.LoadKandinskyImageSRModel.define_schema().display_name.endswith(f"(v{loader.VERSION})")
     assert [n.define_schema().node_id for n in nodes.NODES] == ["KandinskyImageSRLoader", "KandinskyImageSRUpscale"]
     inputs = {i.id: i for i in nodes.KandinskyImageSRUpscale.define_schema().inputs}
     assert list(inputs) == ["model", "vae", "image", "scale", "creativity", "tile_batch_size", "kernels"]

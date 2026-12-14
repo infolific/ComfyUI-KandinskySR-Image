@@ -53,12 +53,13 @@ def forward(imagesr, x, t_index):
         return imagesr.patcher.model(x.to(torch.bfloat16), t_index).float()
 
 
-@pytest.mark.parametrize("baked_modulation", [False, True])
-def test_release_folder_loads_as_is(tmp_path, baked_modulation):
-    """baked_modulation: the current release, whose blocks carry visual_modulation_table instead of the linear."""
+@pytest.mark.parametrize("baked_modulation,config_flag", [(False, False), (True, True), (True, False)])
+def test_release_folder_loads_as_is(tmp_path, baked_modulation, config_flag):
+    """baked_modulation: the current release, whose blocks carry visual_modulation_table instead of the linear. The
+    layout follows the weights even when the config does not say so (config_flag False)."""
     state = tiny_state(baked_modulation)
     assert any(k.endswith("visual_modulation_table") for k in state) == baked_modulation
-    config = dict(CONFIG, baked_visual_modulation=True) if baked_modulation else CONFIG
+    config = dict(CONFIG, baked_visual_modulation=True) if config_flag else CONFIG
     folder = write_release_folder(tmp_path / "Kandinsky-ImageSR-2.0", state, config)
     imagesr = loader.load(str(folder))
     assert imagesr.vae is None  # this folder has no vae/
