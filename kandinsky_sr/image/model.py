@@ -1,5 +1,6 @@
 """Kandinsky ImageSR 2.0 transformer: the Kandinsky 5 visual DiT whose text tower and cross-attention are replaced by
-per-timestep tables (time_embed_table, one xattn_bias_table per block). Built from ComfyUI's Kandinsky 5 layers with
+per-timestep tables (time_embed_table, one xattn_bias_table per block). The current release also bakes each block's
+visual modulation into a per-timestep table (visual_modulation_table, config baked_visual_modulation). Built from ComfyUI's Kandinsky 5 layers with
 the reference's numerics: norms, modulated norms and residual sums in float32 and cast back, the rest in the compute
 dtype. The modulation linears run in the compute dtype on a float32 silu, as under the reference's bf16 autocast."""
 import math
@@ -53,10 +54,18 @@ class SelfAttention(k5.SelfAttention):
 
 
 class Block(nn.Module):
-    def __init__(self, model_dim, time_dim, ff_dim, head_dim, num_timesteps, operation_settings):
+    def __init__(self, model_dim, time_dim, ff_dim, head_dim, num_timesteps, operation_settings, baked_visual_modulation=False):
         super().__init__()
         operations, device, dtype = (operation_settings.get(k) for k in ("operations", "device", "dtype"))
-        self.visual_modulation = k5.Modulation(time_dim, model_dim, 9, operation_settings=operation_settings)
+        if baked_visual_modulation:
+            # the release's precomputed modulation: per timestep, the attention and feed-forward shift, scale and gate
+            # (bf16, as baked by kandinsky_image_sr.baked_transformer.bake_visual_modulation)
+            self.visual_modulation = None
+            self.visual_modulation_table = nn.Parameter(torch.empty(num_timesteps, 6 * model_dim, device=device, dtype=torch.bfloat16),
+                                                        requires_grad=False)
+        else:
+            self.visual_modulation = k5.Modulation(time_dim, model_dim, 9, operation_settings=operation_settings)
+            self.visual_modulation_table = None
         self.self_attention_norm = operations.LayerNorm(model_dim, elementwise_affine=False, device=device, dtype=dtype)
         self.self_attention = SelfAttention(model_dim, head_dim, operation_settings=operation_settings)
         self.feed_forward_norm = operations.LayerNorm(model_dim, elementwise_affine=False, device=device, dtype=dtype)
@@ -64,7 +73,11 @@ class Block(nn.Module):
         self.xattn_bias_table = nn.Parameter(torch.empty(num_timesteps, model_dim, device=device, dtype=torch.float32), requires_grad=False)
 
     def forward(self, x, time_embed, freqs, t_index, fast=False, transformer_options={}):
-        attn, _, ff = modulation(self.visual_modulation, time_embed, x.dtype).unsqueeze(1).chunk(3, dim=-1)
+        if self.visual_modulation_table is None:
+            attn, _, ff = modulation(self.visual_modulation, time_embed, x.dtype).unsqueeze(1).chunk(3, dim=-1)
+        else:
+            row = comfy.model_management.cast_to(self.visual_modulation_table[t_index], dtype=x.dtype, device=x.device)
+            attn, ff = row[None, None].chunk(2, dim=-1)
         shift, scale, gate = attn.chunk(3, dim=-1)
         ff_shift, ff_scale, ff_gate = ff.chunk(3, dim=-1)
         bias = comfy.model_management.cast_to(self.xattn_bias_table[t_index], dtype=torch.float32, device=x.device)
@@ -105,7 +118,8 @@ def rope_freqs(axes_dims, grid, device):
 
 class KandinskyImageSR(nn.Module):
     def __init__(self, in_visual_dim=16, out_visual_dim=16, time_dim=512, patch_size=(1, 2, 2), model_dim=2560, ff_dim=10240,
-                 num_visual_blocks=50, axes_dims=(32, 48, 48), num_timesteps=19, device=None, dtype=None, operations=None):
+                 num_visual_blocks=50, axes_dims=(32, 48, 48), num_timesteps=19, baked_visual_modulation=False, device=None,
+                 dtype=None, operations=None):
         super().__init__()
         operation_settings = {"operations": operations, "device": device, "dtype": dtype}
         self.patch_size = tuple(patch_size)
@@ -113,7 +127,8 @@ class KandinskyImageSR(nn.Module):
         self.dtype = dtype
         self.visual_embeddings = k5.VisualEmbeddings(math.prod(patch_size) * in_visual_dim, model_dim, self.patch_size, operation_settings=operation_settings)
         self.visual_transformer_blocks = nn.ModuleList(
-            [Block(model_dim, time_dim, ff_dim, sum(axes_dims), num_timesteps, operation_settings) for _ in range(num_visual_blocks)])
+            [Block(model_dim, time_dim, ff_dim, sum(axes_dims), num_timesteps, operation_settings, baked_visual_modulation)
+             for _ in range(num_visual_blocks)])
         self.out_layer = OutLayer(model_dim, time_dim, out_visual_dim, self.patch_size, operation_settings=operation_settings)
         self.time_embed_table = nn.Parameter(torch.empty(num_timesteps, time_dim, device=device, dtype=torch.float32), requires_grad=False)
 

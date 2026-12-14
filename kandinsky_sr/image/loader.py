@@ -118,7 +118,8 @@ def _settings_from_config(config, pipeline=None, vae_config=None):
         factors = ([1] if all(any(abs(t - b) <= 1e-6 for b in baked) for t in X1_TIMESTEPS) else []) + [2, 4]
     defaults = pipeline.get("one_step_t_by_factor") or RELEASE_DEFAULTS["default_timesteps"]
     return {
-        "architecture": {k: config[k] for k in ARCH_KEYS},
+        "architecture": {**{k: config[k] for k in ARCH_KEYS},
+                         "baked_visual_modulation": bool(config.get("baked_visual_modulation", False))},
         "baked_timesteps": baked,
         "default_timesteps": defaults,
         "upscale_factors": factors,

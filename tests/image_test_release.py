@@ -21,18 +21,19 @@ MODEL_INDEX = {"_class_name": "KandinskyImageSRPipeline", "upscale_factors": [1,
                "one_step_t_by_factor": {"1": 0.05, "2": 0.15, "4": 0.244}, "tile_size": 1024, "overlap": 0.25}
 
 
-def tiny_state():
+def tiny_state(baked_visual_modulation=False):
     torch.manual_seed(0)
     arch = {k: CONFIG[k] for k in loader.ARCH_KEYS if k not in ("visual_cond", "baked_latent_size")}
-    net = image_model.KandinskyImageSR(**arch, num_timesteps=len(BAKED), dtype=torch.float32, operations=comfy.ops.manual_cast)
+    net = image_model.KandinskyImageSR(**arch, num_timesteps=len(BAKED), baked_visual_modulation=baked_visual_modulation,
+                                       dtype=torch.float32, operations=comfy.ops.manual_cast)
     for p in net.parameters():
         p.data.normal_(0, 0.05)
     # the release's dtypes: tables and modulation float32, the rest bf16
-    return {k: v.clone() if k.endswith(loader.FP32_KEYS) or "modulation" in k else v.to(torch.bfloat16)
+    return {k: v.clone() if k.endswith(loader.FP32_KEYS) or ("modulation" in k and not k.endswith("_table")) else v.to(torch.bfloat16)
             for k, v in net.state_dict().items()}
 
 
-def write_release_folder(path, state):
+def write_release_folder(path, state, config=CONFIG):
     tdir = path / "transformer"
     tdir.mkdir(parents=True)
     keys = sorted(state)
@@ -42,7 +43,7 @@ def write_release_folder(path, state):
         save_file({k: state[k].contiguous() for k in part}, str(tdir / name))
     index = {"metadata": {}, "weight_map": {k: name for name, part in shards.items() for k in part}}
     (tdir / "diffusion_pytorch_model.safetensors.index.json").write_text(json.dumps(index))
-    (tdir / "config.json").write_text(json.dumps(CONFIG))
+    (tdir / "config.json").write_text(json.dumps(config))
     (path / "model_index.json").write_text(json.dumps(MODEL_INDEX))
     return path
 
@@ -52,9 +53,13 @@ def forward(imagesr, x, t_index):
         return imagesr.patcher.model(x.to(torch.bfloat16), t_index).float()
 
 
-def test_release_folder_loads_as_is(tmp_path):
-    state = tiny_state()
-    folder = write_release_folder(tmp_path / "Kandinsky-ImageSR-2.0", state)
+@pytest.mark.parametrize("baked_modulation", [False, True])
+def test_release_folder_loads_as_is(tmp_path, baked_modulation):
+    """baked_modulation: the current release, whose blocks carry visual_modulation_table instead of the linear."""
+    state = tiny_state(baked_modulation)
+    assert any(k.endswith("visual_modulation_table") for k in state) == baked_modulation
+    config = dict(CONFIG, baked_visual_modulation=True) if baked_modulation else CONFIG
+    folder = write_release_folder(tmp_path / "Kandinsky-ImageSR-2.0", state, config)
     imagesr = loader.load(str(folder))
     assert imagesr.vae is None  # this folder has no vae/
     assert imagesr.upscale_factors == (1, 2, 4) and imagesr.tile_size == 1024 and imagesr.overlap == 0.25
