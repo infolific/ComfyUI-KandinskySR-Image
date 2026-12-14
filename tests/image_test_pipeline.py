@@ -139,7 +139,9 @@ def test_node_schemas():
     assert nodes.LoadKandinskyImageSRModel.define_schema().display_name.endswith(f"(v{loader.VERSION})")
     assert [n.define_schema().node_id for n in nodes.NODES] == ["KandinskyImageSRLoader", "KandinskyImageSRUpscale"]
     inputs = {i.id: i for i in nodes.KandinskyImageSRUpscale.define_schema().inputs}
-    assert list(inputs) == ["model", "vae", "image", "scale", "creativity", "tile_batch_size", "kernels"]
+    assert list(inputs) == ["model", "vae", "image", "scale", "creativity", "tile_batch_size", "kernels", "overlap",
+                            "output_size", "multiple", "pixels"]
+    assert inputs["overlap"].default == 0.25 and inputs["output_size"].default == "none"
     assert inputs["creativity"].default == 4 and inputs["scale"].default == "4x"
     assert nodes.SCALES == {"1x (enhance)": 1, "2x": 2, "4x": 4} and list(nodes.SCALES) == inputs["scale"].options
 
@@ -183,3 +185,21 @@ def test_tiny_baked_modulation_model_matches_reference():
     theirs = theirs.squeeze(1).permute(0, 3, 1, 2).float()
     assert got.shape == theirs.shape
     assert (got - theirs).abs().max() / theirs.abs().max() < 5e-2
+
+
+def test_output_size():
+    assert upscale.output_size(400, 600, "none") is None
+    assert upscale.output_size(400, 600, "multiple of input", 2.5) == (1000, 1500)
+    assert upscale.output_size(400, 600, "multiple of input", 0.5) == (200, 300)
+    assert upscale.output_size(400, 600, "width", pixels=1200) == (800, 1200)
+    assert upscale.output_size(400, 600, "height", pixels=1000) == (1000, 1500)
+    with pytest.raises(ValueError):
+        upscale.output_size(400, 600, "multiple of input", 0)
+
+
+def test_resize():
+    images = torch.rand(2, 40, 60, 3)
+    assert upscale.resize(images, None) is images
+    out = upscale.resize(images, (20, 30))
+    assert out.shape == (2, 20, 30, 3) and out.min() >= 0 and out.max() <= 1
+    assert upscale.resize(images, (100, 150)).shape == (2, 100, 150, 3)

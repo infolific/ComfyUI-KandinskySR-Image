@@ -98,7 +98,7 @@ def _fast_available(device):
     return True
 
 
-def upscale_image(model, vae, image, factor, timestep, tile_batch=1, progress=None, kernels="exact"):
+def upscale_image(model, vae, image, factor, timestep, tile_batch=1, progress=None, kernels="exact", overlap=None):
     """image: [H, W, 3] float in [0, 1] on the CPU. Returns [H * factor, W * factor, 3] float32 on the CPU (factor 1:
     the enhanced image at the input's size).
     kernels: "exact" (the reference's ops, the stock VAE calls) or "fast" (fused kernels where the device runs them, and
@@ -113,7 +113,7 @@ def upscale_image(model, vae, image, factor, timestep, tile_batch=1, progress=No
 
     # contiguous NCHW as in the reference: CPU bicubic takes another kernel (other rounding) on a channels-last view
     pixels = image.movedim(-1, 0).unsqueeze(0).float().clamp(0.0, 1.0).contiguous()
-    lq_tile, tops, lefts = tile_grid(height, width, factor, tile_size, model.overlap)
+    lq_tile, tops, lefts = tile_grid(height, width, factor, tile_size, model.overlap if overlap is None else overlap)
     pad_h, pad_w = max(0, lq_tile - height), max(0, lq_tile - width)
     if pad_h or pad_w:
         pixels = F.pad(pixels, (0, pad_w, 0, pad_h), mode="replicate")
@@ -159,10 +159,46 @@ def upscale_image(model, vae, image, factor, timestep, tile_batch=1, progress=No
     return out[0].movedim(0, -1).cpu()
 
 
-def upscale(model, vae, images, factor, creativity=4, tile_batch=1, kernels="exact"):
+def upscale(model, vae, images, factor, creativity=4, tile_batch=1, kernels="exact", overlap=None):
     """images: IMAGE [B, H, W, 3]. factor 1 (enhance at the same resolution), 2 or 4. creativity 0-8 picks the factor's
-    calibrated timestep (4 is the release default)."""
+    calibrated timestep (4 is the release default). overlap: fraction of a tile shared with its neighbours (None: the
+    release's 0.25)."""
+    overlap = model.overlap if overlap is None else float(overlap)
+    if not 0.0 <= overlap < 1.0:
+        raise ValueError(f"overlap must lie in [0, 1), got {overlap}")
     timestep = creativity_timestep(model, factor, creativity)
-    lq_tile, tops, lefts = tile_grid(images.shape[1], images.shape[2], factor, model.tile_size, model.overlap)
+    lq_tile, tops, lefts = tile_grid(images.shape[1], images.shape[2], factor, model.tile_size, overlap)
     progress = comfy.utils.ProgressBar(images.shape[0] * len(tops) * len(lefts))
-    return torch.stack([upscale_image(model, vae, image, factor, timestep, tile_batch, progress, kernels) for image in images])
+    return torch.stack([upscale_image(model, vae, image, factor, timestep, tile_batch, progress, kernels, overlap)
+                        for image in images])
+
+
+RESIZE_MODES = ("none", "multiple of input", "width", "height")
+
+
+def output_size(height, width, mode, multiple=1.0, pixels=1024):
+    """The final (height, width) for an input of height x width. multiple of input: the input's size times multiple
+    (0.5 halves it, 2.5 makes it 2.5x); width / height: that side in pixels, the other side keeps the aspect ratio."""
+    if mode == "none":
+        return None
+    if mode == "multiple of input":
+        if multiple <= 0:
+            raise ValueError(f"the multiple must be above 0, got {multiple}")
+        return max(1, round(height * multiple)), max(1, round(width * multiple))
+    if pixels < 1:
+        raise ValueError(f"the target size must be at least 1 pixel, got {pixels}")
+    if mode == "width":
+        return max(1, round(height * pixels / width)), int(pixels)
+    if mode == "height":
+        return int(pixels), max(1, round(width * pixels / height))
+    raise ValueError(f"unknown output size mode {mode!r}; choose one of {RESIZE_MODES}")
+
+
+def resize(images, size):
+    """images IMAGE [B, H, W, 3] -> [B, *size, 3]: bicubic in float32, antialiased (so shrinking does not alias), clamped
+    to [0, 1]. Float throughout: no 8-bit round trip."""
+    if size is None or tuple(images.shape[1:3]) == tuple(size):
+        return images
+    out = F.interpolate(images.detach().movedim(-1, 1).float(), size=tuple(size), mode="bicubic", align_corners=False,
+                        antialias=True)
+    return out.movedim(1, -1).clamp(0.0, 1.0)
