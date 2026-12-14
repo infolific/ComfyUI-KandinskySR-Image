@@ -44,7 +44,7 @@ everything the nodes use ships with ComfyUI.
    `ComfyUI\models\diffusion_models\Kandinsky-ImageSR-2.0\`.
 
 3. **Start ComfyUI** (`run_nvidia_gpu.bat`; restart it if it was running) and open
-   [`example_workflows/Kandinsky SR Image Upscale.json`](example_workflows/Kandinsky%20SR%20Image%20Upscale.json) (drag it onto the canvas,
+   [`example_workflows/Kandinsky SR Image Enhance and Upscale.json`](example_workflows/Kandinsky%20SR%20Image%20Enhance%20and%20Upscale.json) (drag it onto the canvas,
    or find it in the template browser). Pick your picture in **Load Image**, choose **scale** (`1x (enhance)`, `2x`
    or `4x`) on the upscale node and run.
 
@@ -129,7 +129,7 @@ work and 1x stops with a message that says so.
 
 ## Workflows
 
-[`example_workflows/Kandinsky SR Image Upscale.json`](example_workflows/Kandinsky%20SR%20Image%20Upscale.json) does all three scales: pick
+[`example_workflows/Kandinsky SR Image Enhance and Upscale.json`](example_workflows/Kandinsky%20SR%20Image%20Enhance%20and%20Upscale.json) does all three scales: pick
 `1x (enhance)`, `2x` or `4x` in the upscale node's **scale** dropdown. It is set up for the BF16 release folder.
 
 ## Nodes and inputs
