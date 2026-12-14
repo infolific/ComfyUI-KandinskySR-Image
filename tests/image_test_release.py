@@ -153,3 +153,13 @@ def test_find_models_lists_each_name_once(tmp_path):
     (int8 / "vae" / "diffusion_pytorch_model.safetensors").write_bytes(b"")
     roots = [str(a), str(a) + "/", str(b), str(tmp_path / "missing")]
     assert loader.find_models(roots) == ["Kandinsky-ImageSR-2.0", "Kandinsky-ImageSR-2.0-INT8-ConvRot/model.safetensors"]
+
+
+def test_describe_models_shows_every_path(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    write_release_folder(a / "Kandinsky-ImageSR-2.0", tiny_state())
+    write_release_folder(b / "Kandinsky-ImageSR-2.0", tiny_state())
+    report = loader.describe_models([str(a), str(b)])
+    assert loader.VERSION in report
+    line = [l for l in report.splitlines() if l.startswith("  Kandinsky-ImageSR-2.0 ->")]
+    assert len(line) == 1 and str(a / "Kandinsky-ImageSR-2.0") in line[0] and str(b / "Kandinsky-ImageSR-2.0") in line[0]
