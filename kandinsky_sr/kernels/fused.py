@@ -1,10 +1,10 @@
-"""Fused elementwise passes of the Kandinsky 5 family DiT blocks (video SR and image SR), Triton.
+"""Fused elementwise passes of the Kandinsky 5 family DiT blocks (image SR), Triton.
 
 Each function keeps the reference's arithmetic (float32 math, rounding to the compute dtype where the reference
 rounds) and replaces several memory passes over the token stream with one. No FMA contraction.
 
 - `adaln(x, shift, scale, out_dtype)`: LayerNorm(x.float()) (no affine, eps 1e-5) * (scale + 1) + shift, rounded to
-  out_dtype. x (..., D) float32 (video residual) or bf16 (image residual); shift and scale broadcast over rows,
+  out_dtype. x (..., D) float32 or bf16 (the image residual); shift and scale broadcast over rows,
   (B, 1, D). Torch's LayerNorm reduces with Welford, this kernel with two passes over a row in registers, so the
   float32 values differ in the last bits and the rounded output in a few elements.
 - `residual_adaln(x, gate, out, shift, scale, out_dtype, bias=None)`: x + gate * out in float32 (the gated residual,
@@ -16,15 +16,28 @@ rounds) and replaces several memory passes over the token stream with one. No FM
 
 `available(device)`: CUDA and Triton; callers keep their unfused ops otherwise.
 """
-import torch
+import functools
 
-from .nabla import available
+import torch
 
 try:
     import triton
     import triton.language as tl
 except ImportError:
     triton = None
+
+
+@functools.cache
+def _supported(index):
+    return torch.cuda.get_device_capability(index) >= (8, 0)
+
+
+def available(device):
+    """Whether the kernels run on device: CUDA sm80+ with Triton importable."""
+    device = torch.device(device)
+    if triton is None or device.type != "cuda":
+        return False
+    return _supported(device.index if device.index is not None else torch.cuda.current_device())
 
 __all__ = ["available", "adaln", "residual_adaln", "rms_rope"]
 
