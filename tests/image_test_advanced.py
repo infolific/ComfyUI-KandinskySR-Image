@@ -184,3 +184,11 @@ def test_advanced_workflow_matches_the_node():
     widgets = [i for i in inputs if hasattr(i, "default") and i.id not in ("model", "vae", "image", "mask")]
     assert node["widgets_values"] == [i.default for i in widgets]
     assert list(nodes.ADVANCED_SCALES)[0] == list(nodes.SCALES)[0]
+
+
+@pytest.mark.parametrize("size", [(128, 192), (150, 131)])
+def test_standard_node_without_overlap_leaves_no_black_lines(size):
+    """Tiles that only touch: the Hann window is 0 on their first row and column, where no other tile helps."""
+    image = picture(*size)
+    out = upscale.upscale(StubModel(), StubVAE(), image, 1, overlap=0.0)
+    assert torch.allclose(out, image, atol=1e-5)

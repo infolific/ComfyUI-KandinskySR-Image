@@ -148,6 +148,8 @@ def upscale_image(model, vae, image, factor, timestep, tile_batch=1, progress=No
     accumulator = torch.zeros(1, 3, out_h, out_w, device=device)
     weights = torch.zeros(1, 1, out_h, out_w, device=device)
     cells = [(r, c) for r in range(len(tops)) for c in range(len(lefts))]
+    # tiles that only touch (overlap 0): a pixel under one tile alone needs a weight above 0, or it turns black
+    floor = 1e-3 if any(b - a == lq_tile for p in (tops, lefts) for a, b in zip(p, p[1:])) else 0.0
     load_models(model, vae, tile_batch)
 
     for start in range(0, len(cells), tile_batch):
@@ -160,7 +162,7 @@ def upscale_image(model, vae, image, factor, timestep, tile_batch=1, progress=No
         decoded = restore_tiles(model, vae, encode_tiles(model, vae, tiles, fast), timestep, fast)
 
         for i, (r, c) in enumerate(chunk):
-            w = window(tile_size, r == 0, r == len(tops) - 1, c == 0, c == len(lefts) - 1, device)[None, None]
+            w = window(tile_size, r == 0, r == len(tops) - 1, c == 0, c == len(lefts) - 1, device)[None, None].clamp_min(floor)
             top, left = tops[r] * factor, lefts[c] * factor
             accumulator[:, :, top:top + tile_size, left:left + tile_size] += decoded[i:i + 1] * w
             weights[:, :, top:top + tile_size, left:left + tile_size] += w
