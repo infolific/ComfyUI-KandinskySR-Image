@@ -98,17 +98,44 @@ def _fast_available(device):
     return True
 
 
+def load_models(model, vae, tile_batch=1):
+    """Load the transformer and the VAE once per image, with the larger of the transformer's and the VAE decode's working
+    memory; the VAE's own calls then find it loaded."""
+    tile_size = model.tile_size
+    vae_decode = vae.memory_used_decode((tile_batch, 16, tile_size // 8, tile_size // 8), vae.vae_dtype)
+    comfy.model_management.load_models_gpu([model.patcher, vae.patcher],
+                                           memory_required=max(estimate_memory(tile_batch, tile_size), vae_decode))
+
+
+def encode_tiles(model, vae, tiles, fast):
+    """tiles [B, 3, tile, tile] in [0, 1] on the CPU -> scaled latents on the transformer's device."""
+    device = model.patcher.load_device
+    if fast:
+        return vae_fast.encode(vae, tiles.to(vae.device)).to(device) * model.scaling_factor
+    return vae.encode(tiles.movedim(1, -1)).to(device).float() * model.scaling_factor
+
+
+def restore_tiles(model, vae, lq, timestep, fast):
+    """Scaled latents of the LQ tiles -> restored pixels [B, 3, tile, tile]: one transformer step and the VAE decode."""
+    patcher = model.patcher
+    device, dit = patcher.load_device, patcher.model
+    transformer_options = {"prefetch_dynamic_vbars": patcher.is_dynamic()}
+    with comfy.model_management.cuda_device_context(device):
+        prediction = dit(lq.to(dit.dtype), model.timestep_index(timestep), fast, transformer_options=transformer_options).float()
+    corrected = lq - timestep * prediction
+    if fast:
+        return vae_fast.decode(vae, (corrected / model.scaling_factor).to(vae.device)).to(device)
+    return vae.decode(corrected / model.scaling_factor).to(device).movedim(-1, 1)
+
+
 def upscale_image(model, vae, image, factor, timestep, tile_batch=1, progress=None, kernels="exact", overlap=None):
     """image: [H, W, 3] float in [0, 1] on the CPU. Returns [H * factor, W * factor, 3] float32 on the CPU (factor 1:
     the enhanced image at the input's size).
     kernels: "exact" (the reference's ops, the stock VAE calls) or "fast" (fused kernels where the device runs them, and
     vae_fast's encode and float16 decode)."""
-    patcher = model.patcher
-    device = patcher.load_device
+    device = model.patcher.load_device
     fast = kernels == "fast" and _fast_available(device)
-    dit = patcher.model
-    t_index = model.timestep_index(timestep)
-    tile_size, scaling = model.tile_size, model.scaling_factor
+    tile_size = model.tile_size
     height, width = image.shape[:2]
 
     # contiguous NCHW as in the reference: CPU bicubic takes another kernel (other rounding) on a channels-last view
@@ -121,11 +148,7 @@ def upscale_image(model, vae, image, factor, timestep, tile_batch=1, progress=No
     accumulator = torch.zeros(1, 3, out_h, out_w, device=device)
     weights = torch.zeros(1, 1, out_h, out_w, device=device)
     cells = [(r, c) for r in range(len(tops)) for c in range(len(lefts))]
-    transformer_options = {"prefetch_dynamic_vbars": patcher.is_dynamic()}
-    # both models once per image with the larger of the transformer's and the VAE decode's working memory; the VAE's
-    # own calls below then find it loaded
-    vae_decode = vae.memory_used_decode((tile_batch, 16, tile_size // 8, tile_size // 8), vae.vae_dtype)
-    comfy.model_management.load_models_gpu([patcher, vae.patcher], memory_required=max(estimate_memory(tile_batch, tile_size), vae_decode))
+    load_models(model, vae, tile_batch)
 
     for start in range(0, len(cells), tile_batch):
         comfy.model_management.throw_exception_if_processing_interrupted()
@@ -134,18 +157,7 @@ def upscale_image(model, vae, image, factor, timestep, tile_batch=1, progress=No
         if factor != 1:  # at x1 the LQ tile is already tile_size: the reference enhances it as it is
             tiles = [F.interpolate(tile, size=(tile_size, tile_size), mode="bicubic", align_corners=False) for tile in tiles]
         tiles = torch.cat(tiles).clamp(0.0, 1.0)
-        if fast:
-            lq = vae_fast.encode(vae, tiles.to(vae.device)).to(device) * scaling
-        else:
-            lq = vae.encode(tiles.movedim(1, -1)).to(device).float() * scaling
-
-        with comfy.model_management.cuda_device_context(device):
-            prediction = dit(lq.to(dit.dtype), t_index, fast, transformer_options=transformer_options).float()
-        corrected = lq - timestep * prediction
-        if fast:
-            decoded = vae_fast.decode(vae, (corrected / scaling).to(vae.device)).to(device)
-        else:
-            decoded = vae.decode(corrected / scaling).to(device).movedim(-1, 1)
+        decoded = restore_tiles(model, vae, encode_tiles(model, vae, tiles, fast), timestep, fast)
 
         for i, (r, c) in enumerate(chunk):
             w = window(tile_size, r == 0, r == len(tops) - 1, c == 0, c == len(lefts) - 1, device)[None, None]
