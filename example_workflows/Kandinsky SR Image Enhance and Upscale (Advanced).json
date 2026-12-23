@@ -1,0 +1,393 @@
+{
+  "id": "7c1f0c52-3a53-4a0e-9d0b-5f6f3b1f2a91",
+  "revision": 0,
+  "last_node_id": 6,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "MarkdownNote",
+      "pos": [
+        20,
+        20
+      ],
+      "size": [
+        520,
+        420
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "## Kandinsky ImageSR 2.0: advanced enhance and upscale\n\nOne step per 1024 px output tile (25% overlap, blended). Seedless.\n\n**Model:** download the release once. In ComfyUI Portable, from the `ComfyUI_windows_portable` folder:\n\n```\npython_embeded\\python.exe -c \"from huggingface_hub import snapshot_download as d; d('kandinskylab/Kandinsky-ImageSR-2.0', allow_patterns=['model_index.json', 'transformer/*', 'vae/*'], local_dir=r'ComfyUI\\models\\diffusion_models\\Kandinsky-ImageSR-2.0')\"\n```\n\nThen pick **Kandinsky-ImageSR-2.0** in the loader. It brings its own VAE: nothing else to download. For the smaller INT8 ConvRot release, see the README.\n\n- **scale**: 1x (enhance) keeps the size. 1x (strong enhance) also keeps the size but rebuilds soft or waxy texture; small text and faces can change. 2x and 4x upscale.\n- **creativity**: 0-8; higher invents more detail.\n- **mask** and **masked_creativity**: right-click the picture in Load Image, open the mask editor and paint faces or text. Painted areas use masked_creativity. With nothing painted, the mask is ignored.\n- **mask_feather**: softens the mask's edge, in input pixels.\n- **match_color**: 1 takes broad colour and tone from the source, 0 is off.\n- **detail_strength**: try 0.7-0.9 if the result looks over-sharpened.\n\nModel: [Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) by Kandinsky Lab."
+      ],
+      "widgets_values_named": {
+        "text": "## Kandinsky ImageSR 2.0: advanced enhance and upscale\n\nOne step per 1024 px output tile (25% overlap, blended). Seedless.\n\n**Model:** download the release once. In ComfyUI Portable, from the `ComfyUI_windows_portable` folder:\n\n```\npython_embeded\\python.exe -c \"from huggingface_hub import snapshot_download as d; d('kandinskylab/Kandinsky-ImageSR-2.0', allow_patterns=['model_index.json', 'transformer/*', 'vae/*'], local_dir=r'ComfyUI\\models\\diffusion_models\\Kandinsky-ImageSR-2.0')\"\n```\n\nThen pick **Kandinsky-ImageSR-2.0** in the loader. It brings its own VAE: nothing else to download. For the smaller INT8 ConvRot release, see the README.\n\n- **scale**: 1x (enhance) keeps the size. 1x (strong enhance) also keeps the size but rebuilds soft or waxy texture; small text and faces can change. 2x and 4x upscale.\n- **creativity**: 0-8; higher invents more detail.\n- **mask** and **masked_creativity**: right-click the picture in Load Image, open the mask editor and paint faces or text. Painted areas use masked_creativity. With nothing painted, the mask is ignored.\n- **mask_feather**: softens the mask's edge, in input pixels.\n- **match_color**: 1 takes broad colour and tone from the source, 0 is off.\n- **detail_strength**: try 0.7-0.9 if the result looks over-sharpened.\n\nModel: [Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) by Kandinsky Lab."
+      },
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 2,
+      "type": "KandinskyImageSRLoader",
+      "pos": [
+        570,
+        20
+      ],
+      "size": [
+        330,
+        58
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "COMBO",
+          "widget": {
+            "name": "model"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "KANDINSKY_IMAGE_SR",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KandinskyImageSRLoader"
+      },
+      "widgets_values": [
+        "Kandinsky-ImageSR-2.0"
+      ],
+      "widgets_values_named": {
+        "model": "Kandinsky-ImageSR-2.0"
+      }
+    },
+    {
+      "id": 4,
+      "type": "LoadImage",
+      "pos": [
+        570,
+        140
+      ],
+      "size": [
+        330,
+        314
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "choose file to upload",
+          "name": "upload",
+          "type": "IMAGEUPLOAD",
+          "widget": {
+            "name": "upload"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            4
+          ]
+        },
+        {
+          "localized_name": "MASK",
+          "name": "MASK",
+          "type": "MASK",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "image_c_640x424.png",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "image_c_640x424.png",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 5,
+      "type": "KandinskyImageSRUpscaleAdvanced",
+      "pos": [
+        940,
+        20
+      ],
+      "size": [
+        330,
+        340
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "KANDINSKY_IMAGE_SR",
+          "link": 2
+        },
+        {
+          "localized_name": "vae",
+          "name": "vae",
+          "type": "VAE",
+          "link": null
+        },
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "link": 4
+        },
+        {
+          "localized_name": "mask",
+          "name": "mask",
+          "type": "MASK",
+          "link": 5
+        },
+        {
+          "localized_name": "scale",
+          "name": "scale",
+          "type": "COMBO",
+          "widget": {
+            "name": "scale"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "creativity",
+          "name": "creativity",
+          "type": "INT",
+          "widget": {
+            "name": "creativity"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "masked_creativity",
+          "name": "masked_creativity",
+          "type": "INT",
+          "widget": {
+            "name": "masked_creativity"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "mask_feather",
+          "name": "mask_feather",
+          "type": "INT",
+          "widget": {
+            "name": "mask_feather"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "match_color",
+          "name": "match_color",
+          "type": "FLOAT",
+          "widget": {
+            "name": "match_color"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "detail_strength",
+          "name": "detail_strength",
+          "type": "FLOAT",
+          "widget": {
+            "name": "detail_strength"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "tile_batch_size",
+          "name": "tile_batch_size",
+          "type": "INT",
+          "widget": {
+            "name": "tile_batch_size"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "kernels",
+          "name": "kernels",
+          "type": "COMBO",
+          "widget": {
+            "name": "kernels"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap",
+          "name": "overlap",
+          "type": "FLOAT",
+          "widget": {
+            "name": "overlap"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KandinskyImageSRUpscaleAdvanced"
+      },
+      "widgets_values": [
+        "4x",
+        4,
+        1,
+        16,
+        1.0,
+        1.0,
+        1,
+        "fast",
+        0.25
+      ],
+      "widgets_values_named": {
+        "scale": "4x",
+        "creativity": 4,
+        "masked_creativity": 1,
+        "mask_feather": 16,
+        "match_color": 1.0,
+        "detail_strength": 1.0,
+        "tile_batch_size": 1,
+        "kernels": "fast",
+        "overlap": 0.25
+      }
+    },
+    {
+      "id": 6,
+      "type": "SaveImage",
+      "pos": [
+        1310,
+        20
+      ],
+      "size": [
+        560,
+        600
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 1
+        },
+        {
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "links": null
+        }
+      ],
+      "properties": {},
+      "widgets_values": [
+        "kandinsky_image_sr_advanced"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "kandinsky_image_sr_advanced"
+      }
+    }
+  ],
+  "links": [
+    [
+      1,
+      5,
+      0,
+      6,
+      0,
+      "IMAGE"
+    ],
+    [
+      2,
+      2,
+      0,
+      5,
+      0,
+      "KANDINSKY_IMAGE_SR"
+    ],
+    [
+      4,
+      4,
+      0,
+      5,
+      2,
+      "IMAGE"
+    ],
+    [
+      5,
+      4,
+      1,
+      5,
+      3,
+      "MASK"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.5260273972602739,
+      "offset": [
+        233.33333333333348,
+        285.0000000000001
+      ]
+    }
+  },
+  "version": 0.4
+}

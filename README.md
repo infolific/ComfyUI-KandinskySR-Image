@@ -132,10 +132,14 @@ work and 1x stops with a message that says so.
 [`example_workflows/Kandinsky SR Image Enhance and Upscale.json`](example_workflows/Kandinsky%20SR%20Image%20Enhance%20and%20Upscale.json) does all three scales: pick
 `1x (enhance)`, `2x` or `4x` in the upscale node's **scale** dropdown. It is set up for the BF16 release folder.
 
+[`example_workflows/Kandinsky SR Image Enhance and Upscale (Advanced).json`](example_workflows/Kandinsky%20SR%20Image%20Enhance%20and%20Upscale%20%28Advanced%29.json)
+is the same workflow on the advanced node, with **Load Image**'s mask connected: right-click the picture and open the mask
+editor to paint the areas to protect.
+
 ## Nodes and inputs
 
 Images run a one-step transformer on the FLUX.1 VAE, cut into overlapping 1024 px output tiles and blended back, as
-a ComfyUI model on ComfyUI's own memory management, with no vendored runtime. Two nodes under **Kandinsky SR**:
+a ComfyUI model on ComfyUI's own memory management, with no vendored runtime. Three nodes under **Kandinsky SR**:
 
 - **Load Kandinsky Image SR Model:** lists the release folders and ConvRot files in `models/diffusion_models` and loads
   the one you pick as downloaded, with its VAE. Single files from the original ComfyUI-KandinskySR pack
@@ -149,6 +153,16 @@ a ComfyUI model on ComfyUI's own memory management, with no vendored runtime. Tw
   There is no seed: the model takes one deterministic step with no noise, so the same image and settings always
   give the same result. The tile size is fixed at 1024 px by the release (the model is baked for it), so VRAM use
   does not depend on the image size.
+
+- **Kandinsky Image SR Upscale (Advanced):** the same model and step, with controls for photo realism:
+
+  | Input | What it does |
+  |---|---|
+  | `scale` | Adds `1x (strong enhance)`: shrinks the image by half and upscales it 2x, to rebuild soft or waxy texture at the same size. Small text and faces can change. |
+  | `match_color` | Takes broad colour and tone from the source and keeps the model's fine detail (0 off, 1 full, the default). |
+  | `detail_strength` | 1 keeps the model's result, below 1 blends it back towards the source, above 1 exaggerates it. |
+  | `mask`, `masked_creativity`, `mask_feather` | A second creativity level where the mask is painted, for example 1 on faces and text. Only tiles that need both levels take a second pass. |
+  | `overlap` | The minimum overlap. Tiles are spaced evenly, so the last row and column no longer take all the spare overlap. |
 
 ## Speed
 

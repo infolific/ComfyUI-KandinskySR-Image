@@ -27,7 +27,7 @@ from .model import KandinskyImageSR
 
 log = logging.getLogger("KandinskySR")
 
-VERSION = "1.4.0"  # keep in step with pyproject.toml; shown in the loader node and in its errors
+VERSION = "1.5.1"  # keep in step with pyproject.toml; shown in the loader node and in its errors
 
 ARCH_KEYS = ("in_visual_dim", "out_visual_dim", "time_dim", "patch_size", "model_dim", "ff_dim", "num_visual_blocks",
              "axes_dims", "visual_cond", "baked_latent_size")

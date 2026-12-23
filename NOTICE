@@ -19,6 +19,7 @@ the parts listed below, which keep their own licences.
    - kandinsky_sr/image/model.py: the baked ImageSR transformer
    - kandinsky_sr/image/upscale.py: the tiled one-step pipeline, including the x1 (native-resolution enhancement)
      path and its calibrated creativity timesteps (src/kandinsky_image_sr/pipeline.py)
+   - kandinsky_sr/image/advanced.py: match_color follows the wavelet correction of src/kandinsky_image_sr/fast.py
    - kandinsky_sr/image/loader.py reads the release files (the Diffusers folder and the ConvRot safetensors) as
      kandinsky_image_sr/quantization.py and the Diffusers pipeline lay them out.
 
